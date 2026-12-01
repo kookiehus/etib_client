@@ -18,7 +18,7 @@
   const SEC = { 'ЖЕНСКИЕ': 'Женские', 'МУЖСКИЕ': 'Мужские', 'УНИСЕКС': 'Унисекс', 'ПРЕМИУМ': 'Премиум' };
   const SEC_SLUG = { 'ЖЕНСКИЕ': 'w', 'МУЖСКИЕ': 'm', 'УНИСЕКС': 'u', 'ПРЕМИУМ': 'p' };
   const TIER = { top: 'Верхние ноты', heart: 'Средние ноты', base: 'Базовые ноты', all: 'Ноты' };
-  const PH_TIER = ['Верхняя нота', 'Нота сердца', 'Базовая нота'];
+  const PH_TIER = { top: 'Верхняя нота', heart: 'Средняя нота', base: 'Базовая нота' };
   const TINTS = { pink: 1, green: 1, brown: 1, yellow: 1, mauve: 1 };
 
   /* ——— источник данных ——— */
@@ -60,6 +60,10 @@
   const LAT = { 'а': 'a', 'в': 'b', 'с': 'c', 'е': 'e', 'н': 'h', 'к': 'k', 'м': 'm', 'о': 'o', 'р': 'p', 'т': 't', 'х': 'x', 'у': 'y' };
   const norm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^0-9a-zа-я]+/gi, ' ').trim();
   const toLatCode = (t) => t.replace(/[а-я]/g, (ch) => LAT[ch] || ch);
+  /* та же клавиша в русской раскладке: «о5» → j5 */
+  const KBD = 'йqцwуeкrеtнyгuшiщoзpфaыsвdаfпgрhоjлkдlяzчxсcмvиbтnьm';
+  const KB = {}; for (let i = 0; i < KBD.length; i += 2) KB[KBD[i]] = KBD[i + 1];
+  const toKbdCode = (t) => t.replace(/[а-я]/g, (ch) => KB[ch] || ch);
 
   function parseQuery(q) {
     const inc = [], exc = [];
@@ -73,7 +77,7 @@
     return { inc, exc };
   }
   function tokenHit(it, t) {
-    if (/^[a-zа-я]\d{1,3}$/.test(t) && toLatCode(t) === it.codeN) return true;
+    if (/^[a-zа-я]\d{1,3}$/.test(t) && (toLatCode(t) === it.codeN || toKbdCode(t) === it.codeN)) return true;
     if (/^\d{1,3}$/.test(t) && it.codeNum === t) return true;
     return it.hay.indexOf(t) !== -1;
   }
@@ -102,10 +106,18 @@
       const item = {
         id, key, no, cat, nm: c.nm || '', pr: c.pr || '', type: c.type || '', fam,
         comp: c.comp || '', pyr, dir: c.dir || '', brand: c.brand || '', sex: c.sex || '',
-        season: c.season || '', occ: c.occ || '', style: c.style || '', sound: c.sound || '', mkt: c.mkt || '',
+        season: c.season || '', occ: c.occ || '', style: c.style || '', sound: c.sound || '',
         ph: (c.ph || []).slice(0, 3).map(abs), bt: abs(c.bt), notes: (c.notes || []).slice(0, 3),
         col: TINTS[c.col] ? c.col : 'brown', isNew: c.new === true,
       };
+      /* подпись к фото ноты — ярус берём из пирамиды, а не по порядку фото */
+      item.noteTier = item.notes.map((n) => {
+        const k = norm(n);
+        const hit = k && pyr.find((p) => (' ' + norm(p[1]) + ' ').indexOf(' ' + k + ' ') !== -1);
+        return hit && PH_TIER[hit[0]] ? PH_TIER[hit[0]] : 'Нота';
+      });
+      /* «Об аромате» — только утверждённый владельцем текст (ok:true); черновики клиентам не показываем */
+      item.about = c.ok === true ? (c.mkt || '') : '';
       item.codeN = no.toLowerCase();
       item.codeNum = (no.match(/\d+/) || [''])[0];
       item.hay = ' ' + norm([item.nm, item.pr, item.comp, item.notes.join(' '), item.brand, pyr.map((p) => p[1]).join(' ')].join(' ')) + ' ';
@@ -533,6 +545,7 @@
     const prev = list[(at - 1 + list.length) % list.length];
     const next = list[(at + 1) % list.length];
     return '' +
+      '<div class="dt-bar" aria-hidden="true"><span>' + esc(it.no) + '</span><b>' + esc(it.nm) + '</b></div>' +
       '<div class="dt-ctrl">' +
         '<button class="dt-btn dt-star" type="button" aria-pressed="' + fav.has(it.id) + '" aria-label="В избранное"><svg><use href="#i-star"/></svg></button>' +
         '<button class="dt-btn dt-close" type="button" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button>' +
@@ -541,7 +554,7 @@
         '<span class="dt-grab" aria-hidden="true"></span>' +
         '<div class="dt-tri">' + [0, 1, 2].map((i) => it.ph[i] ?
           '<figure class="dt-ph"><div class="dt-pi"><img alt="' + esc(it.notes[i] || '') + '" src="' + esc(it.ph[i]) + '" decoding="async"></div>' +
-          '<figcaption><small>' + PH_TIER[i] + '</small><span>' + esc(it.notes[i] || '') + '</span></figcaption></figure>' : '<figure class="dt-ph"></figure>').join('') + '</div>' +
+          '<figcaption><small>' + it.noteTier[i] + '</small><span>' + esc(it.notes[i] || '') + '</span></figcaption></figure>' : '<figure class="dt-ph"></figure>').join('') + '</div>' +
         '<div class="dt-fade"></div>' +
         '<div class="dt-no"><small>Артикул</small>' + esc(it.no) + '</div>' +
         '<div class="dt-shadow"></div>' +
@@ -555,7 +568,7 @@
         (pyr ? '<h3 class="dt-h' + s() + '">Пирамида аромата</h3><ul class="pyr' + s() + '">' + pyr + '</ul>' : '') +
         (it.season || it.occ || it.style ? '<h3 class="dt-h' + s() + '">Кому подойдёт</h3><dl class="dt-fit' + s() + '">' + fit('Сезон', it.season) + fit('Случай', it.occ) + fit('Стиль', it.style) + '</dl>' : '') +
         (it.sound ? '<h3 class="dt-h' + s() + '">Как звучит</h3><p class="dt-sound' + s() + '">' + esc(it.sound) + '</p>' : '') +
-        (it.mkt ? '<h3 class="dt-h' + s() + '">Об аромате</h3><p class="dt-about' + s() + '">' + esc(it.mkt) + '</p>' : '') +
+        (it.about ? '<h3 class="dt-h' + s() + '">Об аромате</h3><p class="dt-about' + s() + '">' + esc(it.about) + '</p>' : '') +
         (list.length > 1 ? '<nav class="dt-nav' + s() + '" aria-label="Другие ароматы">' +
           '<button type="button" data-nav="' + esc(prev.id) + '"><small>← Предыдущий</small><span>' + esc(prev.nm) + '</span></button>' +
           '<button type="button" data-nav="' + esc(next.id) + '"><small>Следующий →</small><span>' + esc(next.nm) + '</span></button></nav>' : '') +
@@ -625,9 +638,9 @@
     if (tf) btl.animate([{ transform: tf, transformOrigin: '50% 100%' }, { transform: 'none', transformOrigin: '50% 100%' }], { duration: D + 120, easing: EASE_IO });
     sheet.querySelector('.dt-shadow').animate([{ opacity: 0, transform: 'scaleX(.5)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: D * 0.6, easing: EASE, fill: 'backwards' });
     sheet.querySelectorAll('.dt-ph').forEach((f, i) => {
-      f.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 1100, delay: 260 + i * 120, easing: EASE_IO, fill: 'backwards' });
+      f.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 1050, delay: 140 + i * 110, easing: EASE_IO, fill: 'backwards' });
       const img = f.querySelector('img');
-      if (img) img.animate([{ transform: 'scale(1.35) translateY(6%)' }, { transform: 'none' }], { duration: 1700, delay: 260 + i * 120, easing: EASE, fill: 'backwards' });
+      if (img) img.animate([{ transform: 'scale(1.35) translateY(6%)' }, { transform: 'none' }], { duration: 1700, delay: 140 + i * 110, easing: EASE, fill: 'backwards' });
       const cap = f.querySelector('figcaption');
       if (cap) cap.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 820 + i * 120, easing: EASE, fill: 'backwards' });
     });
@@ -704,7 +717,7 @@
     const vw = window.innerWidth, vh = window.innerHeight;
     const clipTo = 'inset(' + r.top.toFixed(1) + 'px ' + (vw - r.right).toFixed(1) + 'px ' + (vh - r.bottom).toFixed(1) + 'px ' + r.left.toFixed(1) + 'px)';
     const D = 760;
-    sheet.querySelectorAll('.dt-body,.dt-tri,.dt-no,.dt-ctrl,.dt-fade,.dt-shadow').forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease', fill: 'forwards' }));
+    sheet.querySelectorAll('.dt-body,.dt-tri,.dt-no,.dt-ctrl,.dt-bar,.dt-fade,.dt-shadow').forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease', fill: 'forwards' }));
     const tf = flipFrom(src.btlEl, btl);
     if (tf) btl.animate([{ transform: 'none', transformOrigin: '50% 100%' }, { transform: tf, transformOrigin: '50% 100%' }], { duration: D, easing: EASE_IO, fill: 'forwards' });
     if (src.hideEl) src.hideEl.style.visibility = 'hidden';
@@ -741,7 +754,7 @@
   let sRaf = 0;
   sheet.addEventListener('scroll', () => {
     const vEl = sheet.querySelector('.dt-visual');
-    if (vEl && !WIDE.matches) sheet.classList.toggle('past', sheet.scrollTop > vEl.offsetHeight - 70);
+    if (vEl) sheet.classList.toggle('past', sheet.scrollTop > (WIDE.matches ? 90 : vEl.offsetHeight - 70));
     if (WIDE.matches || RM.matches || sRaf) return;
     sRaf = requestAnimationFrame(() => {
       sRaf = 0;
@@ -869,7 +882,7 @@
       apply();
       updateFavCount();
       document.querySelectorAll('.rv:not(.card)').forEach(reveal);
-      return preload(hero.firstImgs, 2600);
+      return preload(hero.firstImgs, 1800);
     }
     return Promise.resolve();
   }
@@ -900,7 +913,7 @@
     const t0 = Date.now();
     loadFeed()
       .then(start)
-      .then(() => new Promise((r) => setTimeout(r, Math.max(0, (RM.matches ? 0 : 1500) - (Date.now() - t0)))))
+      .then(() => new Promise((r) => setTimeout(r, Math.max(0, (RM.matches ? 0 : 800) - (Date.now() - t0)))))
       .then(finishLoading)
       .catch(() => {
         L.classList.add('err');
