@@ -1,6 +1,6 @@
 /* ETIB PARFUM: кешируем только оболочку сайта (страница, стили, скрипт, иконки).
    Каталог и фото грузятся с сайта etibparfum-catalog и здесь не кешируются — всегда свежие. */
-const V = 'etib-premium-v2';
+const V = 'etib-studio-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(V).then((c) => Promise.all(SHELL.map((f) => c.add(f).catch(() => {})))).then(() => self.skipWaiting()));
