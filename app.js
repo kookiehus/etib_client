@@ -6,7 +6,7 @@
 
   const DEFAULT_BASE = 'https://kookiehus.github.io/etibparfum-catalog/';
   /* подпись поля с маркой аромата — владелец может поменять здесь */
-  const BRAND_LABEL = 'Производитель';
+  const BRAND_LABEL = 'По мотивам';
   const FAV_KEY = 'etib-client-fav-v1';
   const EASE = 'cubic-bezier(.22,1,.36,1)';
   const EASE_IO = 'cubic-bezier(.76,0,.24,1)';
@@ -1214,7 +1214,7 @@
       '<p class="show-code" id="showCode"><span class="sr">Номер аромата </span>' + esc(it.no) + '</p>' +
       '<div class="show-art"><div class="stage"></div>' + imgTag(it.bt, 'Флакон ' + it.nm, 'show-btl', true) + '</div>' +
       '<p class="show-nm">' + esc(it.nm) + '</p>' +
-      '<p class="show-sec">' + esc(SEC[it.cat] || it.cat) + (it.brand ? ', ' + esc(BRAND_LABEL.toLowerCase()) + ': ' + esc(it.brand) : '') + '</p>';
+      '<p class="show-sec">' + esc(SEC[it.cat] || it.cat) + (it.brand ? ' · ' + esc(BRAND_LABEL.toLowerCase()) + ' ' + esc(it.brand) : '') + '</p>';
     show.hidden = false;
     showOpen = { it, pushed: false, lock: null };
     try { history.pushState({ etib: it.id, show: true }, '', location.hash || ('#' + encodeURIComponent(it.id))); showOpen.pushed = true; } catch (e) { /* без истории */ }
