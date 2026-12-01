@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ETIB PARFUM — каталог ароматов</title>
-<meta name="description" content="Каталог ароматов ETIB PARFUM: ноты, пирамида аромата, как звучит, кому подойдёт. Поиск по ноте, названию и номеру.">
-<meta name="theme-color" content="#f1f0ee">
-<meta property="og:title" content="ETIB PARFUM — каталог ароматов">
-<meta property="og:description" content="Ноты, пирамида и звучание каждого аромата.">
+<title>ETIB PARFUM — зимний каталог ароматов</title>
+<meta name="description" content="Зимний каталог ароматов ETIB PARFUM: новинки, ароматы для зимних вечеров и праздника, пирамида нот и звучание. Подбор за три вопроса, поиск по ноте, названию и номеру.">
+<meta name="theme-color" content="#0e1628">
+<meta property="og:title" content="ETIB PARFUM — зимний каталог ароматов">
+<meta property="og:description" content="Новинки, ароматы для праздника и подбор аромата за три вопроса.">
 <meta property="og:image" content="https://kookiehus.github.io/etibparfum-catalog/welcome-9x16.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Unbounded:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Inter+Tight:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="is-loading">
@@ -26,6 +26,7 @@
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M6.5 9.5l5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5c.5 4.6 2.9 7 7.5 7.5-4.6.5-7 2.9-7.5 7.5-.5-4.6-2.9-7-7.5-7.5 4.6-.5 7-2.9 7.5-7.5z"/><path d="M19 15.5c.25 2 1.25 3 3.25 3.25-2 .25-3 1.25-3.25 3.25-.25-2-1.25-3-3.25-3.25 2-.25 3-1.25 3.25-3.25z"/></symbol>
 </svg>
 
 <!-- Заставка загрузки -->
@@ -34,60 +35,105 @@
     <svg class="loader-mark" aria-hidden="true"><use href="#mark"/></svg>
     <div class="loader-word">ETIB PARFUM</div>
     <div class="loader-bar"><span></span></div>
-    <p class="loader-msg" id="loaderMsg">Загружаем каталог</p>
+    <p class="loader-msg" id="loaderMsg">Загружаем каталог…</p>
     <button class="btn" id="retry" type="button" hidden>Попробовать снова</button>
   </div>
 </div>
 
-<main>
-  <!-- Первый экран: бренд, поиск, новинки -->
-  <header class="intro" id="top">
-    <div class="wrap">
-      <div class="intro-row">
-        <a class="mark" href="#" data-home aria-label="ETIB PARFUM — в начало"><svg aria-hidden="true"><use href="#mark"/></svg></a>
-        <p class="intro-sub">Каталог ароматов</p>
-      </div>
-      <h1 class="word" id="word">ETIB PARFUM</h1>
-      <p class="intro-lead">Ноты, пирамида и звучание каждого аромата.</p>
-    </div>
-  </header>
+<!-- Верхняя панель -->
+<header class="top" id="top">
+  <a class="top-mark" href="#" data-home aria-label="ETIB PARFUM — в начало"><svg aria-hidden="true"><use href="#mark"/></svg><span>ETIB PARFUM</span></a>
+  <nav class="top-act" aria-label="Быстрые действия">
+    <button class="top-pick" type="button" data-go="pick"><svg aria-hidden="true"><use href="#i-spark"/></svg><span>Подобрать</span></button>
+    <button class="top-btn" type="button" data-go="search" aria-label="Поиск по каталогу"><svg aria-hidden="true"><use href="#i-search"/></svg></button>
+    <button class="top-btn" type="button" data-go="fav" aria-label="Избранное"><svg class="ic-star" aria-hidden="true"><use href="#i-star"/></svg><span class="fav-count" hidden>0</span></button>
+  </nav>
+</header>
 
-  <div class="bar-anchor" id="barAnchor"></div>
-  <div class="bar" id="bar">
+<main id="main">
+  <!-- Обложка -->
+  <section class="cover" id="cover" aria-labelledby="mast">
+    <canvas class="cover-sky" id="sky" aria-hidden="true"></canvas>
+    <div class="cover-light" aria-hidden="true"></div>
+    <h1 class="mast" id="mast"><span class="mast-w" id="mastW">ETIB PARFUM</span><span class="mast-sub">Каталог ароматов</span></h1>
+    <div class="cover-stage" id="coverStage" aria-hidden="true">
+      <div class="plinth"></div>
+      <div class="cover-btls" id="coverBtls"></div>
+    </div>
+    <div class="cover-foot">
+      <div class="cover-cta">
+        <button class="btn btn-gold" type="button" data-go="pick">Подобрать аромат</button>
+        <button class="btn btn-ghost" type="button" data-go="catalog">Смотреть каталог</button>
+      </div>
+      <button class="cover-cap" id="coverCap" type="button"><small>На обложке</small><span id="coverName"></span></button>
+      <div class="cover-dots" id="coverDots" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- Новинки -->
+  <section class="ch ch-new" id="chNew" aria-labelledby="chNewT" hidden>
+    <div class="wrap ch-head">
+      <h2 class="ch-t" id="chNewT">Новинки</h2>
+      <p class="ch-lead">Только что в каталоге. О каждой новинке — подробный рассказ: ноты, звучание, настроение.</p>
+    </div>
+    <div class="rail rail-spread" id="railNew" data-rail></div>
+  </section>
+
+  <!-- Подбор -->
+  <p class="bridge wrap">Нет времени листать? Три вопроса — и подборка готова.</p>
+  <section class="ch ch-pick" id="pick" aria-labelledby="pickT">
     <div class="wrap">
-      <div class="bar-row">
+      <div class="pick-head">
+        <h2 class="ch-t" id="pickT">Подобрать аромат</h2>
+        <p class="ch-lead">Ответьте на три вопроса — и мы покажем подходящие ароматы. Выбираете подарок? Так тоже удобно.</p>
+      </div>
+      <div class="pick" id="picker">
+        <div class="pick-steps" id="pickSteps"></div>
+        <div class="pick-res" id="pickRes" aria-live="polite"></div>
+        <p class="pk-hint">Понравившиеся отмечайте звёздочкой — они сохранятся в «Избранном».</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Тематические главы заполняются из каталога -->
+  <div id="chapters"></div>
+
+  <!-- Весь каталог -->
+  <p class="bridge wrap">Знаете, что ищете? Ниже — весь каталог с поиском и фильтрами.</p>
+  <section class="ch ch-all" id="catalog" aria-labelledby="catTitle">
+    <div class="wrap ch-head">
+      <h2 class="ch-t" id="catTitle">Весь каталог</h2>
+      <p class="ch-lead" id="catLead">Ищите по ноте, названию или номеру — например «ваниль», «Scandal» или «J5».</p>
+    </div>
+    <div class="bar-anchor" id="barAnchor"></div>
+    <div class="bar" id="bar">
+      <div class="wrap">
+        <div class="bar-row">
         <label class="search">
           <svg aria-hidden="true"><use href="#i-search"/></svg>
           <input id="q" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="Нота, название или номер" aria-label="Поиск по ноте, названию или номеру">
           <button class="search-clr" id="qClr" type="button" aria-label="Очистить поиск" hidden><svg><use href="#i-close"/></svg></button>
         </label>
-        <button class="fav-btn" type="button" data-go="fav" aria-label="Избранное"><svg aria-hidden="true"><use href="#i-star"/></svg><span class="fav-count" id="favCount" hidden>0</span></button>
-      </div>
-      <div class="tabs" id="tabs" role="tablist" aria-label="Разделы">
-        <button role="tab" data-sec="" aria-selected="true">Все</button>
-        <button role="tab" data-sec="ЖЕНСКИЕ" aria-selected="false">Женские</button>
-        <button role="tab" data-sec="МУЖСКИЕ" aria-selected="false">Мужские</button>
-        <button role="tab" data-sec="УНИСЕКС" aria-selected="false">Унисекс</button>
-        <button role="tab" data-sec="ПРЕМИУМ" aria-selected="false">Премиум</button>
+        <button class="bar-fav" type="button" data-go="fav" aria-label="Избранное"><svg class="ic-star" aria-hidden="true"><use href="#i-star"/></svg><span class="fav-count" hidden>0</span></button>
+        </div>
+        <div class="tabs scroller" id="tabs" role="tablist" aria-label="Разделы">
+          <button role="tab" data-sec="" aria-selected="true">Все</button>
+          <button role="tab" data-sec="ЖЕНСКИЕ" aria-selected="false">Женские</button>
+          <button role="tab" data-sec="МУЖСКИЕ" aria-selected="false">Мужские</button>
+          <button role="tab" data-sec="УНИСЕКС" aria-selected="false">Унисекс</button>
+          <button role="tab" data-sec="ПРЕМИУМ" aria-selected="false">Премиум</button>
+        </div>
       </div>
     </div>
-  </div>
-
-  <section class="novel" id="novel" aria-labelledby="novelTitle">
-    <div class="wrap"><h2 class="h2" id="novelTitle">Новинки</h2></div>
-    <div class="rail" id="rail"></div>
-  </section>
-
-  <section class="catalog" id="catalog" aria-labelledby="catTitle">
     <div class="wrap">
-      <h2 class="h2" id="catTitle">Все ароматы</h2>
       <div class="filters">
         <div class="chips scroller" id="chips">
+          <button class="chip chip-set" type="button" id="setChip" hidden></button>
           <button class="chip" type="button" data-f="new" aria-pressed="false">Новинки</button>
           <button class="chip" type="button" data-f="fav" aria-pressed="false">Избранное</button>
           <button class="chip" type="button" data-f="fresh" aria-pressed="false">Свежие</button>
           <button class="chip" type="button" data-f="sweet" aria-pressed="false">Сладкие</button>
-          <button class="chip chip-more" type="button" id="groupsBtn" aria-expanded="false" aria-controls="groups">Группы<span class="chip-n" id="groupN" hidden></span><svg aria-hidden="true"><use href="#i-down"/></svg></button>
+          <button class="chip chip-more" type="button" id="groupsBtn" aria-expanded="false" aria-controls="groups">Характер<span class="chip-n" id="groupN" hidden></span><svg aria-hidden="true"><use href="#i-down"/></svg></button>
         </div>
         <div class="groups" id="groups" hidden></div>
         <p class="notes-lbl" id="notesLbl">Популярные ноты</p>
@@ -99,9 +145,9 @@
       </div>
       <div class="grid" id="grid"></div>
       <div class="empty" id="empty" hidden>
-        <p class="empty-t">Ничего не найдено</p>
-        <p class="empty-s">Проверьте написание или уберите часть фильтров.</p>
-        <button class="btn" type="button" data-reset>Сбросить поиск и фильтры</button>
+        <p class="empty-t" id="emptyT">Ничего не найдено</p>
+        <p class="empty-s" id="emptyS">Проверьте написание или уберите часть фильтров.</p>
+        <button class="btn btn-gold" type="button" data-reset>Сбросить поиск и фильтры</button>
       </div>
     </div>
   </section>
@@ -122,7 +168,7 @@
   <article class="dt-sheet" id="dtSheet" role="dialog" aria-modal="true" aria-labelledby="dtName" tabindex="-1"></article>
 </div>
 
-<noscript><p style="padding:24px;text-align:center">Для просмотра каталога включите JavaScript.</p></noscript>
+<noscript><p style="padding:24px;text-align:center;color:#fff;background:#0e1628">Для просмотра каталога включите JavaScript.</p></noscript>
 <script src="app.js"></script>
 </body>
 </html>
