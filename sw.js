@@ -1,17 +1,25 @@
-/* ETIB: работа без сети. При наличии интернета страницы берутся свежие, без сети — из копии на телефоне. */
-const V='etib-client-v123';
-const FILES=['./','index.html','client.css','etib-ui.css','etib-ui.js','cards.css','cards.js','card-ui.js','desc.js','pron.js','manifest.webmanifest','welcome-9x16.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
-self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(V).then(c=>Promise.all(FILES.map(f=>c.add(f).catch(()=>{})))).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{
-  e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
-/* страницы, скрипты и данные — сначала из сети (свежие), без сети — из копии; картинки — из копии, в фоне обновляем */
-self.addEventListener('fetch',e=>{
-  const r=e.request;
-  if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
-  const isImg=/\.(webp|png|jpe?g|svg|gif)$/i.test(new URL(r.url).pathname);
-  e.respondWith(caches.open(V).then(c=>{
-    if(!isImg)return fetch(r).then(res=>{if(res&&res.ok)c.put(r,res.clone());return res}).catch(()=>c.match(r,{ignoreSearch:true}).then(h=>h||Response.error()));
-    return c.match(r,{ignoreSearch:true}).then(hit=>{
-      const net=fetch(r).then(res=>{if(res&&res.ok)c.put(r,res.clone());return res}).catch(()=>hit||Response.error());
-      return hit||net})}))});
+/* ETIB PARFUM: кешируем только оболочку сайта (страница, стили, скрипт, иконки).
+   Каталог и фото грузятся с сайта etibparfum-catalog и здесь не кешируются — всегда свежие. */
+const V = 'etib-premium-v1';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(V).then((c) => Promise.all(SHELL.map((f) => c.add(f).catch(() => {})))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== V).map((x) => caches.delete(x)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const r = e.request;
+  if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  if (u.origin !== location.origin) return; /* чужие адреса (каталог, фото, шрифты) — напрямую из сети */
+  if (/\.(png|svg|webmanifest)$/i.test(u.pathname)) {
+    e.respondWith(caches.match(r, { ignoreSearch: true }).then((hit) => hit || fetch(r)));
+    return;
+  }
+  /* страница, стили, скрипт — сначала из сети, без сети — из копии */
+  e.respondWith(caches.open(V).then((c) => fetch(r).then((res) => {
+    if (res && res.ok && SHELL.some((f) => u.pathname.endsWith(f.replace('./', '/')) || u.pathname.endsWith('/'))) c.put(r, res.clone());
+    return res;
+  }).catch(() => c.match(r, { ignoreSearch: true }).then((h) => h || c.match('index.html')))));
+});

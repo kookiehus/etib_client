@@ -1,12 +1,12 @@
 {
-  "name": "ETIB PARFUM — каталог ароматов",
+  "name": "ETIB PARFUM",
   "short_name": "ETIB PARFUM",
   "lang": "ru",
   "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#e2d9cf",
-  "theme_color": "#e9e1da",
+  "background_color": "#f7f2ea",
+  "theme_color": "#16110e",
   "icons": [
     {
       "src": "icon-192.png",
