@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ETIB PARFUM — каталог ароматов</title>
-<meta name="description" content="Каталог ароматов ETIB PARFUM: ноты, пирамида аромата, как звучит, кому подойдёт. Подбор аромата и поиск по ноте, названию и номеру.">
+<title>ETIB PARFUM — зимний каталог ароматов</title>
+<meta name="description" content="Зимний каталог ароматов ETIB PARFUM: новинки, ароматы для зимних вечеров и праздника, пирамида нот и звучание. Подбор за три вопроса, поиск по ноте, названию и номеру.">
 <meta name="theme-color" content="#0e1628">
-<meta property="og:title" content="ETIB PARFUM — каталог ароматов">
-<meta property="og:description" content="Ноты, пирамида и звучание каждого аромата.">
+<meta property="og:title" content="ETIB PARFUM — зимний каталог ароматов">
+<meta property="og:description" content="Новинки, ароматы для праздника и подбор аромата за три вопроса.">
 <meta property="og:image" content="https://kookiehus.github.io/etibparfum-catalog/welcome-9x16.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
@@ -35,7 +35,7 @@
     <svg class="loader-mark" aria-hidden="true"><use href="#mark"/></svg>
     <div class="loader-word">ETIB PARFUM</div>
     <div class="loader-bar"><span></span></div>
-    <p class="loader-msg" id="loaderMsg">Загружаем каталог</p>
+    <p class="loader-msg" id="loaderMsg">Загружаем каталог…</p>
     <button class="btn" id="retry" type="button" hidden>Попробовать снова</button>
   </div>
 </div>
@@ -46,7 +46,7 @@
   <nav class="top-act" aria-label="Быстрые действия">
     <button class="top-pick" type="button" data-go="pick"><svg aria-hidden="true"><use href="#i-spark"/></svg><span>Подобрать</span></button>
     <button class="top-btn" type="button" data-go="search" aria-label="Поиск по каталогу"><svg aria-hidden="true"><use href="#i-search"/></svg></button>
-    <button class="top-btn" type="button" data-go="fav" aria-label="Избранное"><svg class="ic-star" aria-hidden="true"><use href="#i-star"/></svg><span class="fav-count" id="favCount" hidden>0</span></button>
+    <button class="top-btn" type="button" data-go="fav" aria-label="Избранное"><svg class="ic-star" aria-hidden="true"><use href="#i-star"/></svg><span class="fav-count" hidden>0</span></button>
   </nav>
 </header>
 
@@ -74,21 +74,23 @@
   <section class="ch ch-new" id="chNew" aria-labelledby="chNewT" hidden>
     <div class="wrap ch-head">
       <h2 class="ch-t" id="chNewT">Новинки</h2>
-      <p class="ch-lead">Свежие поступления в каталоге — с подробным описанием каждого аромата.</p>
+      <p class="ch-lead">Только что в каталоге. О каждой новинке — подробный рассказ: ноты, звучание, настроение.</p>
     </div>
     <div class="rail rail-spread" id="railNew" data-rail></div>
   </section>
 
   <!-- Подбор -->
+  <p class="bridge wrap">Нет времени листать? Три вопроса — и подборка готова.</p>
   <section class="ch ch-pick" id="pick" aria-labelledby="pickT">
     <div class="wrap">
       <div class="pick-head">
         <h2 class="ch-t" id="pickT">Подобрать аромат</h2>
-        <p class="ch-lead">Три вопроса — и мы покажем ароматы, которые подходят. Удобно, если выбираете подарок.</p>
+        <p class="ch-lead">Ответьте на три вопроса — и мы покажем подходящие ароматы. Выбираете подарок? Так тоже удобно.</p>
       </div>
       <div class="pick" id="picker">
         <div class="pick-steps" id="pickSteps"></div>
         <div class="pick-res" id="pickRes" aria-live="polite"></div>
+        <p class="pk-hint">Понравившиеся отмечайте звёздочкой — они сохранятся в «Избранном».</p>
       </div>
     </div>
   </section>
@@ -97,6 +99,7 @@
   <div id="chapters"></div>
 
   <!-- Весь каталог -->
+  <p class="bridge wrap">Знаете, что ищете? Ниже — весь каталог с поиском и фильтрами.</p>
   <section class="ch ch-all" id="catalog" aria-labelledby="catTitle">
     <div class="wrap ch-head">
       <h2 class="ch-t" id="catTitle">Весь каталог</h2>
@@ -105,11 +108,14 @@
     <div class="bar-anchor" id="barAnchor"></div>
     <div class="bar" id="bar">
       <div class="wrap">
+        <div class="bar-row">
         <label class="search">
           <svg aria-hidden="true"><use href="#i-search"/></svg>
           <input id="q" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="Нота, название или номер" aria-label="Поиск по ноте, названию или номеру">
           <button class="search-clr" id="qClr" type="button" aria-label="Очистить поиск" hidden><svg><use href="#i-close"/></svg></button>
         </label>
+        <button class="bar-fav" type="button" data-go="fav" aria-label="Избранное"><svg class="ic-star" aria-hidden="true"><use href="#i-star"/></svg><span class="fav-count" hidden>0</span></button>
+        </div>
         <div class="tabs scroller" id="tabs" role="tablist" aria-label="Разделы">
           <button role="tab" data-sec="" aria-selected="true">Все</button>
           <button role="tab" data-sec="ЖЕНСКИЕ" aria-selected="false">Женские</button>
@@ -127,7 +133,7 @@
           <button class="chip" type="button" data-f="fav" aria-pressed="false">Избранное</button>
           <button class="chip" type="button" data-f="fresh" aria-pressed="false">Свежие</button>
           <button class="chip" type="button" data-f="sweet" aria-pressed="false">Сладкие</button>
-          <button class="chip chip-more" type="button" id="groupsBtn" aria-expanded="false" aria-controls="groups">Группы<span class="chip-n" id="groupN" hidden></span><svg aria-hidden="true"><use href="#i-down"/></svg></button>
+          <button class="chip chip-more" type="button" id="groupsBtn" aria-expanded="false" aria-controls="groups">Характер<span class="chip-n" id="groupN" hidden></span><svg aria-hidden="true"><use href="#i-down"/></svg></button>
         </div>
         <div class="groups" id="groups" hidden></div>
         <p class="notes-lbl" id="notesLbl">Популярные ноты</p>
@@ -139,8 +145,8 @@
       </div>
       <div class="grid" id="grid"></div>
       <div class="empty" id="empty" hidden>
-        <p class="empty-t">Ничего не найдено</p>
-        <p class="empty-s">Проверьте написание или уберите часть фильтров.</p>
+        <p class="empty-t" id="emptyT">Ничего не найдено</p>
+        <p class="empty-s" id="emptyS">Проверьте написание или уберите часть фильтров.</p>
         <button class="btn btn-gold" type="button" data-reset>Сбросить поиск и фильтры</button>
       </div>
     </div>

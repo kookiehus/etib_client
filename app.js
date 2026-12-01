@@ -17,8 +17,10 @@
   const cap = (s) => { s = String(s || ''); return s ? s[0].toUpperCase() + s.slice(1) : s; };
   const SEC = { 'ЖЕНСКИЕ': 'Женские', 'МУЖСКИЕ': 'Мужские', 'УНИСЕКС': 'Унисекс', 'ПРЕМИУМ': 'Премиум' };
   const SEC_SLUG = { 'ЖЕНСКИЕ': 'w', 'МУЖСКИЕ': 'm', 'УНИСЕКС': 'u', 'ПРЕМИУМ': 'p' };
-  const TIER = { top: 'Верхние ноты', heart: 'Средние ноты', base: 'Базовые ноты', all: 'Ноты аромата' };
-  const TIER_SUB = { top: 'Первое впечатление', heart: 'Сердце аромата', base: 'Шлейф', all: 'Состав' };
+  const TIER = { top: 'Верхние ноты', heart: 'Ноты сердца', base: 'Базовые ноты', all: 'Все ноты' };
+  const TIER_SUB = { top: 'Первые минуты', heart: 'Сердце аромата', base: 'Остаётся на коже', all: 'Состав' };
+  const typeName = (t) => String(t || '').replace(/\s*\/\s*/g, ' и ').replace(/ и С/, ' и с');
+  const groupName = (g) => String(g || '').replace(/\s*\/\s*/g, ', ').replace(/Легк/g, 'Лёгк').replace(/легк/g, 'лёгк').replace(/Зелен/g, 'Зелён').replace(/зелен/g, 'зелён');
   const COLS = ['pink', 'green', 'brown', 'yellow', 'mauve'];
   const smooth = () => (RM.matches ? 'auto' : 'smooth');
 
@@ -118,7 +120,8 @@
         col: COLS.indexOf(c.col) !== -1 ? c.col : 'mauve',
         isNew: c.new === true, order: j,
       };
-      item.line = lastSentence(item.sound);
+      /* подпись плитки — ноты: три фото-ноты или начало пирамиды */
+      item.line = (item.notes.length ? item.notes : String((pyr[0] || [])[1] || item.comp).split(',').map((x) => x.trim()).filter(Boolean).slice(0, 3)).join('\u00a0· ');
       /* ярус каждой фото-ноты — из пирамиды, а не по порядку фото */
       item.noteTierKey = item.notes.map((n) => {
         const k = norm(n);
@@ -150,7 +153,6 @@
         '<div class="btl">' + imgTag(it.bt, 'Флакон ' + it.nm, '', opts.eager) + '</div>' +
         '<span class="code" aria-hidden="true">' + esc(it.no) + '</span>' +
         (it.isNew ? '<span class="badge-new">Новинка</span>' : '') +
-        '<button class="star" type="button" aria-pressed="' + fav.has(it.id) + '" aria-label="В избранное: ' + esc(it.nm) + '"><svg><use href="#i-star"/></svg></button>' +
       '</div>';
   }
   function wireImgs(root) {
@@ -160,18 +162,20 @@
       img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true });
     });
   }
+  /* плитка — контейнер: ссылка на карточку и отдельная кнопка «В избранное» (не вложены друг в друга) */
+  function linkStar(it) {
+    return '<a class="tile-link" href="#' + esc(encodeURIComponent(it.id)) + '" aria-label="' + esc(it.no + ', ' + it.nm) + '"></a>' +
+      '<button class="star" type="button" aria-pressed="' + fav.has(it.id) + '" aria-label="В избранное: ' + esc(it.nm) + '"><svg><use href="#i-star"/></svg></button>';
+  }
   function tileEl(it, opts) {
     const el = document.createElement('article');
     el.className = 'tile';
     el.dataset.id = it.id;
-    el.innerHTML = artHTML(it, opts) +
+    el.innerHTML = linkStar(it) + artHTML(it, opts) +
       '<div class="meta">' +
         '<h3 class="name">' + esc(it.nm) + '</h3>' +
         (it.line ? '<p class="snd">' + esc(it.line) + '</p>' : '') +
       '</div>';
-    el.tabIndex = 0;
-    el.setAttribute('role', 'link');
-    el.setAttribute('aria-label', it.no + ' ' + it.nm);
     wireImgs(el);
     return el;
   }
@@ -181,15 +185,12 @@
     el.className = 'tile spread c-' + it.col;
     el.dataset.id = it.id;
     const text = sentences(it.about || it.sound).slice(0, 2).join(' ');
-    el.innerHTML = artHTML(it, { name: true }) +
+    el.innerHTML = linkStar(it) + artHTML(it, { name: true }) +
       '<div class="sp-body">' +
         '<p class="sp-kick">' + esc(SEC[it.cat] || it.cat) + (it.dir ? ', ' + esc(it.dir.replace(/\s*·\s*/g, ', ')) : '') + '</p>' +
         (text ? '<p class="sp-tx">' + esc(text) + '</p>' : '') +
-        '<span class="sp-go">Читать об аромате</span>' +
+        '<span class="sp-go" aria-hidden="true">Читать об аромате</span>' +
       '</div>';
-    el.tabIndex = 0;
-    el.setAttribute('role', 'link');
-    el.setAttribute('aria-label', it.no + ' ' + it.nm);
     wireImgs(el);
     return el;
   }
@@ -197,22 +198,25 @@
   /* ——— тематические главы ——— */
   const has = (re) => (it) => it.noteList.some((n) => re.test(n));
   const WORLDS = [
-    { id: 'vanilla', t: 'Ваниль', fn: has(/ванил/), ph: /ванил/, lead: 'Тёплая, сливочная, уютная — нота, с которой сладкие ароматы звучат мягко.' },
-    { id: 'rose', t: 'Роза', fn: (it) => it.noteList.some((n) => /роз/.test(n) && !/розов/.test(n)), ph: /^(роза|дамасская роза|майская роза|чёрная роза|черная роза)$/, lead: 'Королева цветочных ароматов: от свежей утренней до бархатной вечерней.' },
-    { id: 'citrus', t: 'Цитрусы', fn: has(/бергамот|лимон|мандарин|апельсин(?!ов)|грейпфрут|лайм|юдзу|цитрус|цитрон|помело|клементин/), ph: /^(лимон|мандарин|апельсин|грейпфрут|красный апельсин|сицилийский апельсин|бергамот)$/, lead: 'Бергамот, лимон, мандарин, грейпфрут — яркое начало и много света.' },
-    { id: 'wood', t: 'Древесные', fn: has(/кедр|сандал|ветивер|гваяк|древес|дерев|кашмеран|папирус|^уд$|\sуд$|^уд\s/), ph: /^(кедр|сандал|древесные ноты|ветивер|виргинский кедр)$/, lead: 'Кедр, сандал, ветивер: сухое тепло, глубина и спокойствие.' },
-    { id: 'spice', t: 'Пряности', fn: has(/кориц|перец|кардамон|гвоздик|мускатн|имбир|шафран|тмин|бадьян|пряны|специ/), ph: /^(корица|кардамон|имбирь|розовый перец|перец|чёрный перец)$/, lead: 'Корица, кардамон, перец, имбирь — ароматы с характером и теплом.' },
+    { id: 'vanilla', t: 'Ваниль', w: 'с ванилью', fn: has(/ванил/), ph: /ванил/, lead: 'Тёплая, сливочная, уютная — с ней сладкие ароматы звучат мягче.' },
+    { id: 'rose', t: 'Роза', w: 'с розой', fn: (it) => it.noteList.some((n) => /роз/.test(n) && !/розов/.test(n)), ph: /^(роза|дамасская роза|майская роза|чёрная роза|черная роза)$/, lead: 'Самая многоликая цветочная нота: бывает прозрачной и свежей, а бывает бархатной и тёплой.' },
+    { id: 'citrus', t: 'Цитрусы', w: 'с цитрусами', fn: has(/бергамот|лимон|мандарин|апельсин(?!ов)|грейпфрут|лайм|юдзу|цитрус|цитрон|помело|клементин/), ph: /^(лимон|мандарин|апельсин|грейпфрут|красный апельсин|сицилийский апельсин|бергамот)$/, lead: 'Бергамот, лимон, мандарин, грейпфрут — яркое начало и много света.' },
+    { id: 'wood', t: 'Древесные', w: 'с древесными нотами', fn: has(/кедр|сандал|ветивер|гваяк|древес|дерев|кашмеран|папирус|^уд$|\sуд$|^уд\s/), ph: /^(кедр|сандал|древесные ноты|ветивер|виргинский кедр)$/, lead: 'Кедр, сандал, ветивер: сухое тепло, глубина и спокойствие.' },
+    { id: 'spice', t: 'Пряности', w: 'с пряностями', fn: has(/кориц|перец|кардамон|гвоздик|мускатн|имбир|шафран|тмин|бадьян|пряны|специ/), ph: /^(корица|кардамон|имбирь|розовый перец|перец|чёрный перец)$/, lead: 'Корица, кардамон, перец, имбирь — тепло, которое чувствуешь с первого вдоха.' },
   ];
   const THEMES = [
     { id: 'winter', t: 'Для зимних вечеров', label: 'Для зимних вечеров', more: 'Все ароматы для зимних вечеров', layout: 'photo',
-      lead: 'Когда за окном мороз и рано темнеет — ароматы, которые подходят для зимы и прохладных вечеров.',
+      lead: 'Мороз за окном, рано темнеет — время тёплых ароматов. Эти мы советуем на зиму и прохладные вечера.',
+      bridge: 'Ищете что-то теплее? Дальше — ароматы для зимних вечеров.',
       fn: (it) => /зим/i.test(it.season), ph: /ванил|корица|какао|кофе|табак|пралине|мёд|амбр/ },
     { id: 'party', t: 'На праздник', label: 'На праздник', more: 'Все ароматы на праздник', layout: 'feature',
-      lead: 'Для новогоднего стола, вечеринки и важного вечера: ароматы, которые мы советуем на праздник.',
+      lead: 'Новогодняя ночь, вечеринка, важный вечер — ароматы, которые мы советуем на праздник.',
+      bridge: 'А теперь — к празднику.',
       fn: (it) => /праздн/i.test(it.occ), ph: /малина|клубника|роза|пион|личи|ежевика|слива/ },
-    { id: 'worlds', t: 'Миры нот', layout: 'worlds', lead: 'Выберите любимую ноту — и посмотрите, в каких ароматах она звучит.' },
+    { id: 'worlds', t: 'Миры нот', layout: 'worlds', bridge: 'Есть любимая нота? Начните с неё.', lead: 'Выберите любимую ноту — и посмотрите, в каких ароматах она звучит.' },
     { id: 'fresh', t: 'Свежие на каждый день', label: 'Свежие на каждый день', more: 'Все свежие на каждый день', layout: 'light',
-      lead: 'Свежие ароматы, которые подходят для офиса и повседневных дел.',
+      lead: 'Лёгкие, чистые, ненавязчивые — для офиса, прогулок и обычного дня.',
+      bridge: 'Хочется полегче? Свежие ароматы на каждый день.',
       fn: (it) => it.fresh && /повседнев|офис/i.test(it.occ), ph: /грейпфрут|лимон|бергамот|мята|морские|зелёное яблоко|огурец/ },
   ];
 
@@ -256,11 +260,12 @@
     };
     ITEMS.filter((it) => it.isNew).forEach((it) => shown.add(it.id));
     THEMES.forEach((T) => {
+      if (T.bridge) box.insertAdjacentHTML('beforeend', '<p class="bridge wrap">' + esc(T.bridge) + '</p>');
       const sec = document.createElement('section');
       sec.className = 'ch ch-' + T.layout;
       sec.id = 'ch-' + T.id;
       sec.setAttribute('aria-labelledby', 'ch-' + T.id + '-t');
-      if (T.layout === 'worlds') { buildWorlds(sec, T, usedPh); box.appendChild(sec); return; }
+      if (T.layout === 'worlds') { buildWorlds(sec, T, usedPh, shown); box.appendChild(sec); return; }
       const all = interleave(ITEMS.filter(T.fn));
       if (!all.length) return;
       SETS[T.id] = { id: T.id, label: T.label, fn: T.fn };
@@ -283,7 +288,7 @@
         const sp = document.createElement('div');
         sp.className = 'feat-tx';
         sp.innerHTML = '<p class="feat-q">' + esc(sentences(f.sound).slice(-2).join(' ')) + '</p>' +
-          (f.occ ? '<p class="feat-occ"><b>Случай:</b> ' + esc(f.occ) + '</p>' : '');
+          (f.occ ? '<p class="feat-occ"><b>Повод:</b> ' + esc(f.occ) + '</p>' : '');
         fe.querySelector('.meta').appendChild(sp);
         sec.querySelector('.feat').appendChild(fe);
         fillRail(sec.querySelector('.rail'), list.slice(1));
@@ -297,10 +302,13 @@
     });
   }
 
-  function buildWorlds(sec, T, usedPh) {
+  function buildWorlds(sec, T, usedPh, shown) {
     const worlds = WORLDS.map((w) => {
-      const list = interleave(ITEMS.filter(w.fn));
-      SETS[w.id] = { id: w.id, label: 'Нота: ' + w.t.toLowerCase(), fn: w.fn };
+      const raw = interleave(ITEMS.filter(w.fn));
+      /* сначала то, чего ещё не было в предыдущих главах */
+      const list = raw.filter((it) => !shown.has(it.id)).concat(raw.filter((it) => shown.has(it.id)));
+      list.slice(0, 12).forEach((it) => shown.add(it.id));
+      SETS[w.id] = { id: w.id, label: 'Ароматы ' + w.w, fn: w.fn };
       return Object.assign({}, w, { list, photo: pickPhoto(list, w.ph, usedPh) });
     }).filter((w) => w.list.length);
     if (!worlds.length) return;
@@ -319,8 +327,7 @@
       sec.querySelector('#worldLead').textContent = w.lead;
       const more = sec.querySelector('#worldMore');
       more.dataset.set = w.id;
-      more.textContent = 'Все ароматы с нотой «' + w.t.toLowerCase() + '»';
-      if (w.id === 'citrus' || w.id === 'wood' || w.id === 'spice') more.textContent = 'Все ароматы: ' + w.t.toLowerCase();
+      more.textContent = 'Все ароматы ' + w.w;
       fillRail(rail, w.list.slice(0, 12));
       rail.scrollLeft = 0;
       if (anim) cascade(rail);
@@ -343,9 +350,9 @@
 
   /* ——— подбор аромата ——— */
   const PICK = [
-    { k: 'who', q: 'Для кого аромат?', o: [['she', 'Для неё'], ['he', 'Для него'], ['any', 'Не важно']] },
-    { k: 'kind', q: 'Какой он должен быть?', o: [['fresh', 'Свежий'], ['sweet', 'Сладкий'], ['any', 'И то и другое']] },
-    { k: 'when', q: 'Когда его носить?', o: [['winter', 'Зимой'], ['summer', 'Летом'], ['party', 'На праздник'], ['day', 'Каждый день']] },
+    { k: 'who', q: 'Для кого аромат?', o: [['she', 'Для неё'], ['he', 'Для него'], ['any', 'Неважно']] },
+    { k: 'kind', q: 'Свежий или сладкий?', o: [['fresh', 'Свежий'], ['sweet', 'Сладкий'], ['any', 'Неважно']] },
+    { k: 'when', q: 'Когда будете носить?', o: [['winter', 'Зимой'], ['summer', 'Летом'], ['party', 'На праздник'], ['day', 'Каждый день']] },
   ];
   const pk = { step: 0, a: {} };
   function pickMatch(a, strict) {
@@ -382,14 +389,19 @@
     let list = pickMatch(pk.a, true);
     const relaxed = !list.length;
     if (relaxed) list = pickMatch(pk.a, false);
-    const label = PICK.map((S) => (S.o.find((o) => o[0] === pk.a[S.k]) || ['', ''])[1]).filter((x) => x && x !== 'Не важно' && x !== 'И то и другое').join(', ').toLowerCase();
-    SETS.pick = { id: 'pick', label: 'Подбор: ' + label, fn: (it) => list.indexOf(it) !== -1 };
+    const a = pk.a;
+    const label = ({ fresh: 'Свежие ароматы', sweet: 'Сладкие ароматы' }[a.kind] || 'Ароматы') +
+      ({ she: ' для неё', he: ' для него' }[a.who] || '') + ' — ' +
+      ({ winter: 'на зиму', summer: 'на лето', party: 'на праздник', day: 'на каждый день' }[a.when] || '');
+    SETS.pick = { id: 'pick', label: label, fn: (it) => list.indexOf(it) !== -1 };
     box.innerHTML =
       '<div class="pk-prog" aria-hidden="true">' + PICK.map(() => '<span class="done"></span>').join('') + '</div>' +
-      '<h3 class="pk-q pk-done">' + (list.length ? 'Вам могут подойти' : 'Не нашли подходящих ароматов') + '</h3>' +
-      '<p class="pk-sum">' + esc(cap(label)) + (relaxed && list.length ? '. Точных совпадений по сезону нет — показываем близкие.' : '') + '</p>';
+      '<h3 class="pk-q pk-done">' + (list.length ? 'Вам могут подойти' : 'Точных совпадений нет') + '</h3>' +
+      '<p class="pk-sum">' + esc(label) + '</p>' +
+      (relaxed && list.length ? '<p class="pk-sum">Точных совпадений нет — показываем самые близкие.</p>' : '') +
+      (!list.length ? '<p class="pk-sum">Попробуйте изменить ответы, например выбрать «Неважно».</p>' : '');
     res.innerHTML = '<div class="rail rail-pick" data-rail></div>' +
-      '<div class="pk-end">' + (list.length > 10 ? '<button class="more" type="button" data-set="pick">Показать все подходящие</button>' : '') +
+      '<div class="pk-end">' + (list.length > 10 ? '<button class="more" type="button" data-set="pick">Показать все варианты</button>' : '') +
       '<button class="pk-again" type="button" data-pk-again>Подобрать заново</button></div>';
     const rail = res.querySelector('.rail');
     fillRail(rail, list.slice(0, 10));
@@ -478,9 +490,9 @@
     const warm = sprite('242,196,126'), cool = sprite('170,196,255'), rose = sprite('246,190,200');
     let bok = [], snow = [];
     const seed = () => {
-      const n = W > 900 ? 26 : 16;
+      const n = W > 900 ? 22 : 9;
       bok = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 14 + Math.random() * (W > 900 ? 70 : 44), a: 0.05 + Math.random() * 0.16, v: 0.04 + Math.random() * 0.12, p: Math.random() * 6.28, s: Math.random() < 0.62 ? warm : Math.random() < 0.5 ? cool : rose }));
-      snow = Array.from({ length: W > 900 ? 120 : 64 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 0.5 + Math.random() * 1.7, v: 0.18 + Math.random() * 0.55, p: Math.random() * 6.28, a: 0.35 + Math.random() * 0.5 }));
+      snow = Array.from({ length: W > 900 ? 90 : 44 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 0.5 + Math.random() * 1.7, v: 0.18 + Math.random() * 0.55, p: Math.random() * 6.28, a: 0.35 + Math.random() * 0.5 }));
     };
     const size = () => {
       const r = cv.getBoundingClientRect();
@@ -491,7 +503,7 @@
       seed();
     };
     const draw = (t) => {
-      const dt = last ? Math.min(50, t - last) / 16.7 : 1;
+      const dt = last ? Math.min(70, t - last) / 16.7 : 1;
       last = t;
       ctx.clearRect(0, 0, W, H);
       ctx.globalCompositeOperation = 'lighter';
@@ -512,15 +524,25 @@
       }
       ctx.globalAlpha = 1;
     };
-    const loop = (t) => { raf = 0; draw(t); if (coverVisible && !document.hidden && !RM.matches && !dtOpen) raf = requestAnimationFrame(loop); };
-    const kick = () => { if (!raf && !RM.matches) { last = 0; raf = requestAnimationFrame(loop); } };
+    /* бережём батарею: 30 кадров в секунду, пауза через 20 с без действий, на слабых устройствах — один неподвижный кадр */
+    const conn = navigator.connection || {};
+    const still = RM.matches || conn.saveData === true || (navigator.hardwareConcurrency || 8) <= 4;
+    let lastAct = performance.now();
+    const loop = (t) => {
+      raf = 0;
+      if (!last || t - last >= 32) draw(t);
+      if (coverVisible && !document.hidden && !dtOpen && t - lastAct < 20000) raf = requestAnimationFrame(loop);
+    };
+    const kick = () => { if (!raf && !still) { last = 0; raf = requestAnimationFrame(loop); } };
+    const wake = () => { lastAct = performance.now(); kick(); };
+    ['scroll', 'touchstart', 'pointermove', 'keydown'].forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
     size();
     draw(0);
     let rt = 0;
     window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { size(); draw(0); kick(); }, 150); });
     if ('IntersectionObserver' in window) new IntersectionObserver((en) => { coverVisible = en[0].isIntersecting; if (coverVisible) kick(); }).observe($('cover'));
-    document.addEventListener('visibilitychange', kick);
-    sky.kick = kick;
+    document.addEventListener('visibilitychange', wake);
+    sky.kick = wake;
     kick();
   }
 
@@ -573,7 +595,7 @@
       wrap.className = 'rail-wrap';
       r.parentNode.insertBefore(wrap, r);
       wrap.appendChild(r);
-      wrap.insertAdjacentHTML('beforeend', '<button class="rail-arr prev" type="button" aria-label="Назад по ленте"><svg aria-hidden="true"><use href="#i-left"/></svg></button><button class="rail-arr next" type="button" aria-label="Вперёд по ленте"><svg aria-hidden="true"><use href="#i-right"/></svg></button>');
+      wrap.insertAdjacentHTML('beforeend', '<button class="rail-arr prev" type="button" aria-label="Прокрутить назад"><svg aria-hidden="true"><use href="#i-left"/></svg></button><button class="rail-arr next" type="button" aria-label="Прокрутить вперёд"><svg aria-hidden="true"><use href="#i-right"/></svg></button>');
       const sync = () => {
         wrap.classList.toggle('at-start', r.scrollLeft < 8);
         wrap.classList.toggle('at-end', r.scrollLeft + r.clientWidth > r.scrollWidth - 8);
@@ -611,8 +633,11 @@
     const narrowed = !!(st.q.trim() || st.group || st.set || st.sec || Object.values(st.f).some(Boolean));
     $('count').innerHTML = narrowed && n ? 'Найдено: <b>' + n + '</b>' : '';
     $('empty').hidden = n > 0;
+    const favEmpty = st.f.fav && !n && !fav.size;
+    $('emptyT').textContent = favEmpty ? 'В избранном пока пусто' : 'Ничего не найдено';
+    $('emptyS').textContent = favEmpty ? 'Нажмите на звёздочку у аромата — он появится здесь.' : 'Проверьте написание или уберите часть фильтров.';
     $('reset').hidden = !narrowed;
-    $('catTitle').textContent = st.q.trim() ? 'Результаты поиска' : st.set ? st.set.label.replace(/^Нота: (.*)$/, 'Ароматы с нотой «$1»') : st.sec ? SEC[st.sec] : (st.f.fav && !st.f.new ? 'Избранное' : 'Весь каталог');
+    $('catTitle').textContent = st.q.trim() ? 'Результаты поиска' : st.set ? st.set.label : st.sec ? SEC[st.sec] : (st.f.fav && !st.f.new ? 'Избранное' : 'Весь каталог');
     $('qClr').hidden = !st.q;
     $('qClr').parentNode.classList.toggle('has-q', !!st.q);
     const sc = $('setChip');
@@ -645,7 +670,7 @@
     ITEMS.forEach((it) => { if (!st.sec || it.cat === st.sec) it.fam.forEach((g) => { cnt[g] = (cnt[g] || 0) + 1; }); });
     if (st.group && !cnt[st.group]) st.group = '';
     const names = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a.localeCompare(b, 'ru'));
-    box.innerHTML = names.map((g) => '<button class="chip" type="button" data-g="' + esc(g) + '" aria-pressed="' + (g === st.group) + '">' + esc(g) + '</button>').join('');
+    box.innerHTML = names.map((g) => '<button class="chip" type="button" data-g="' + esc(g) + '" aria-pressed="' + (g === st.group) + '">' + esc(groupName(g)) + '</button>').join('');
     syncControls();
   }
 
@@ -737,6 +762,7 @@
       if (tile) {
         const it = BY_ID.get(tile.dataset.id);
         if (!it) return;
+        e.preventDefault();
         const star = e.target.closest('.star');
         if (star) { toggleFav(it); return; }
         if (sheet.contains(tile)) { swapCard(it); return; }
@@ -761,15 +787,6 @@
       else if (g === 'pick') scrollToEl($('pick'), 0);
       else if (g === 'catalog') scrollToEl($('catalog'), 0);
     });
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter' && e.key !== ' ') return;
-      const t = e.target;
-      if (!t.classList || !t.classList.contains('tile')) return;
-      e.preventDefault();
-      const it = BY_ID.get(t.dataset.id);
-      if (!it) return;
-      if (sheet.contains(t)) swapCard(it); else openCard(it, srcFromCard(t));
-    });
   }
 
   function toggleFav(it) {
@@ -784,9 +801,7 @@
   const pop = (b) => { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); };
   function updateFavCount() {
     const n = ITEMS.filter((it) => fav.has(it.id)).length;
-    const c = $('favCount');
-    c.hidden = !n;
-    c.textContent = String(n);
+    document.querySelectorAll('.fav-count').forEach((c) => { c.hidden = !n; c.textContent = String(n); });
   }
 
   /* ——— карточка аромата: история, которую листают ——— */
@@ -796,6 +811,8 @@
   let dtOpen = null;   // { it, src, pushed }
   let busy = false;
   let lastFocus = null;
+  let closeQueued = false;   /* Esc/× во время анимации — закрываем, как только она закончится */
+  const settle = () => { busy = false; if (closeQueued && dtOpen) { closeQueued = false; requestClose(); } else closeQueued = false; };
 
   function similar(it) {
     const mine = new Set(it.noteList);
@@ -817,11 +834,7 @@
       const i = it.noteTierKey.findIndex((t, j) => t === p[0] && it.ph[j] && !used.has(j));
       if (i !== -1) { used.add(i); out[p[0]] = i; }
     });
-    it.pyr.forEach((p) => {
-      if (p[0] in out) return;
-      const i = it.ph.findIndex((src, j) => src && !used.has(j));
-      if (i !== -1) { used.add(i); out[p[0]] = i; }
-    });
+    /* фото без своего яруса не подставляем: подпись всегда должна совпадать с ярусом */
     return out;
   }
 
@@ -830,7 +843,7 @@
     return L > 40 ? 's4' : L > 30 ? 's3' : L > 20 ? 's2' : 's1';
   }
 
-  function detailHTML(it) {
+  function detailHTML(it, sim) {
     const tp = tierPhotos(it);
     const list = visible.indexOf(it) === -1 ? ITEMS : visible;
     const at = list.indexOf(it);
@@ -840,52 +853,55 @@
     const tiers = it.pyr.map((p) => {
       const i = tp[p[0]];
       const src = i != null ? it.ph[i] : '';
-      return '<section class="tier">' +
+      return '<section class="tier' + (src ? '' : ' noph') + '">' +
         (src ? '<figure class="tier-ph" data-tpar><img alt="' + esc(it.notes[i] || '') + '" loading="lazy" decoding="async" src="' + esc(src) + '">' +
           (it.notes[i] ? '<figcaption>' + esc(cap(it.notes[i])) + '</figcaption>' : '') + '</figure>' : '') +
         '<div class="tier-tx"><p class="tier-s">' + TIER_SUB[p[0]] + '</p><h3 class="tier-h">' + (TIER[p[0]] || 'Ноты') + '</h3>' +
         '<p class="tier-n">' + esc(cap(p[1])) + '</p></div></section>';
     }).join('');
-    const sim = similar(it);
     return '' +
       '<div class="dt-bar" aria-hidden="true">' + (it.bt ? '<img alt="" src="' + esc(it.bt) + '">' : '') + '<span>' + esc(it.no) + '</span><b>' + esc(it.nm) + '</b></div>' +
       '<div class="dt-ctrl">' +
-        '<button class="dt-btn dt-star" type="button" aria-pressed="' + fav.has(it.id) + '" aria-label="В избранное"><svg><use href="#i-star"/></svg></button>' +
+        '<button class="dt-btn dt-star" type="button" aria-pressed="' + fav.has(it.id) + '" aria-label="В избранное: ' + esc(it.nm) + '"><svg><use href="#i-star"/></svg></button>' +
         '<button class="dt-btn dt-close" type="button" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button>' +
       '</div>' +
       '<div class="dt-grid">' +
       '<div class="dt-visual studio">' +
         '<div class="dt-tri">' + [0, 1, 2].map((i) => '<figure class="dt-ph"><div class="dt-pi">' + (it.ph[i] ? '<img alt="" src="' + esc(it.ph[i]) + '" decoding="async">' : '') + '</div></figure>').join('') + '</div>' +
         '<h2 class="dt-title ' + nameSize(it.nm) + '" id="dtName">' + esc(it.nm) + '</h2>' +
-        '<div class="dt-no" aria-label="Артикул ' + esc(it.no) + '">' + esc(it.no) + '</div>' +
+        '<div class="dt-no" aria-label="Номер ' + esc(it.no) + '">' + esc(it.no) + '</div>' +
         '<div class="dt-shadow"></div>' +
         '<div class="dt-btl"><div class="dt-bp">' + (it.bt ? '<img alt="Флакон ' + esc(it.nm) + '" src="' + esc(it.bt) + '" decoding="async">' : '') + '</div></div>' +
         '<div class="dt-hint" aria-hidden="true"><svg><use href="#i-down"/></svg></div>' +
       '</div>' +
       '<div class="dt-story">' +
         '<div class="dt-intro">' +
-          '<p class="dt-kick">' + (it.isNew ? '<span class="dt-new">Новинка</span>' : '') + '<span>' + esc(SEC[it.cat] || it.cat) + '</span>' + (it.type ? '<span>' + esc(it.type) + '</span>' : '') + '</p>' +
-          (it.pr ? '<p class="dt-pr">Читается: <b>' + esc(it.pr) + '</b></p>' : '') +
+          '<p class="dt-kick">' + (it.isNew ? '<span class="dt-new">Новинка</span>' : '') + '<span>' + esc(SEC[it.cat] || it.cat) + '</span>' + (it.type ? '<span>' + esc(typeName(it.type)) + '</span>' : '') + '</p>' +
+          (it.pr ? '<p class="dt-pr">Как читается: <b>' + esc(it.pr) + '</b></p>' : '') +
           '<dl class="dt-facts">' + fact('Направление', it.dir) + fact('Производитель', it.brand) + fact('Пол', it.sex) + '</dl>' +
         '</div>' +
         (tiers ? '<div class="dt-pyr"><h3 class="dt-h">Пирамида аромата</h3>' + tiers + '</div>' : '') +
         (it.sound ? '<section class="dt-sound"><h3 class="dt-h">Как звучит</h3><p class="q">' + sentences(it.sound).map((s) => '<span>' + esc(s) + ' </span>').join('') + '</p></section>' : '') +
-        (it.season || it.occ || it.style ? '<section class="dt-fit c-' + it.col + '"><h3 class="dt-h">Кому подойдёт</h3>' +
+        (it.season || it.occ || it.style ? '<section class="dt-fit c-' + it.col + '"><h3 class="dt-h">Когда и кому подойдёт</h3>' +
           (it.bt ? '<img class="fit-btl" alt="" src="' + esc(it.bt) + '" loading="lazy" decoding="async">' : '') +
-          '<dl>' + fact('Сезон', it.season) + fact('Случай', it.occ) + fact('Стиль', it.style) + '</dl></section>' : '') +
+          '<dl>' + fact('Сезон', it.season) + fact('Повод', it.occ) + fact('Кому', it.style.split(';')[0].trim()) + '</dl></section>' : '') +
         (it.about ? '<section class="dt-about"><h3 class="dt-h">Об аромате</h3><p>' + esc(it.about) + '</p></section>' : '') +
-        (sim.length ? '<section class="dt-sim"><h3 class="dt-h">Похожие ароматы</h3><div class="rail rail-sim" data-rail></div></section>' : '') +
+        (sim.length ? '<section class="dt-sim"><h3 class="dt-h">Похожие по нотам</h3><div class="rail rail-sim" data-rail></div></section>' : '') +
         (list.length > 1 ? '<nav class="dt-nav" aria-label="Другие ароматы">' +
           '<button type="button" data-nav="' + esc(prev.id) + '"><small><svg aria-hidden="true"><use href="#i-left"/></svg>Предыдущий</small><span>' + esc(prev.nm) + '</span></button>' +
           '<button type="button" data-nav="' + esc(next.id) + '"><small>Следующий<svg aria-hidden="true"><use href="#i-right"/></svg></small><span>' + esc(next.nm) + '</span></button></nav>' : '') +
       '</div></div>';
   }
 
+  /* «Похожие» считаем один раз и рисуем, когда карточка уже открылась — чтобы не тормозить анимацию */
   function fillDetail(it) {
-    sheet.innerHTML = detailHTML(it);
-    const r = sheet.querySelector('.rail-sim');
-    if (r) fillRail(r, similar(it));
+    const sim = similar(it);
+    sheet.innerHTML = detailHTML(it, sim);
     sheet.className = 'dt-sheet c-' + it.col;
+    const r = sheet.querySelector('.rail-sim');
+    if (!r) return;
+    const fill = () => { if (r.isConnected && !r.children.length) { fillRail(r, sim); wireImgs(r); } };
+    setTimeout(() => { if (window.requestIdleCallback) requestIdleCallback(fill, { timeout: 800 }); else fill(); }, RM.matches ? 0 : 1100);
   }
 
   function srcFromCard(card) {
@@ -951,7 +967,7 @@
       try { history.pushState({ etib: it.id }, '', '#' + encodeURIComponent(it.id)); dtOpen.pushed = true; } catch (e) { /* без истории */ }
     }
     bindDetail();
-    const done = () => { busy = false; if (src && src.hideEl) src.hideEl.style.visibility = ''; };
+    const done = () => { if (src && src.hideEl) src.hideEl.style.visibility = ''; settle(); };
     const vis = sheet.querySelector('.dt-visual');
     const r = src && src.rectEl ? src.rectEl.getBoundingClientRect() : null;
     if (RM.matches || !r || !inView(r) || !sheet.animate) {
@@ -997,12 +1013,14 @@
         if (b) b.animate([{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 1100, delay: 200, easing: EASE, fill: 'backwards' });
       }
       requestAnimationFrame(() => dt.classList.add('shown'));
-      busy = false;
+      sheet.focus({ preventScroll: true });
+      settle();
     };
   }
 
   function requestClose() {
-    if (!dtOpen || busy) return;
+    if (!dtOpen) return;
+    if (busy) { closeQueued = true; return; }
     if (dtOpen.pushed) { history.back(); return; }
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ничего */ }
     closeCard();
@@ -1149,11 +1167,13 @@
     if (!dtOpen) return;
     if (e.key === 'Escape') { e.preventDefault(); requestClose(); }
     else if (e.key === 'Tab') {
-      const f = [...sheet.querySelectorAll('button,.tile')].filter((b) => b.offsetParent !== null || b.closest('.dt-ctrl'));
-      if (!f.length) return;
+      const f = [...sheet.querySelectorAll('button,a[href],input')].filter((b) => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden');
+      if (!f.length) { e.preventDefault(); sheet.focus(); return; }
       const first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && (document.activeElement === first || document.activeElement === sheet)) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      const a = document.activeElement;
+      if (!sheet.contains(a) || a === sheet) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
     }
   });
 
@@ -1239,7 +1259,7 @@
     const retry = $('retry');
     L.classList.remove('err');
     retry.hidden = true;
-    msg.textContent = 'Загружаем каталог';
+    msg.textContent = 'Загружаем каталог…';
     const t0 = Date.now();
     loadFeed()
       .then(start)
