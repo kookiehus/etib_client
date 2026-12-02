@@ -79,6 +79,13 @@
   const KB = {}; for (let i = 0; i < KBD.length; i += 2) KB[KBD[i]] = KBD[i + 1];
   const toKbdCode = (t) => t.replace(/[а-я]/g, (ch) => KB[ch] || ch);
 
+  /* как клиенты пишут бренд по-русски (в том числе слитно и с ошибками) → как он записан в каталоге */
+  const BRAND_ALIAS = [
+    [/^(малон|малун|малоун|мэлон|мэлоун|мелон|мелоун|джомалон|джомалун|джумалон|джумалун|жомалон|жомалун|джомэлоун|джомелон|jomalon|jomalun)$/, 'malone'],
+    [/^(джо|жо|джу|жу)$/, 'jo'],
+  ];
+  const brandAlias = (t) => { const m = BRAND_ALIAS.find((a) => a[0].test(t)); return m ? m[1] : t; };
+
   function parseQuery(q) {
     const inc = [], exc = [];
     String(q || '').toLowerCase().replace(/ё/g, 'е').split(/\s+/).forEach((raw) => {
@@ -86,7 +93,7 @@
       const neg = raw[0] === '-' && raw.length > 1;
       const t = norm(neg ? raw.slice(1) : raw);
       if (!t) return;
-      t.split(' ').forEach((x) => (neg ? exc : inc).push(x));
+      t.split(' ').forEach((x) => (neg ? exc : inc).push(brandAlias(x)));
     });
     return { inc, exc };
   }
