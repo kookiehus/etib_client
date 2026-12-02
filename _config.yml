@@ -1,0 +1,9 @@
+# Служебные файлы не публикуются на сайте
+exclude:
+  - README.md
+  - CLAUDE.md
+  - SECURITY.md
+  - final_i13_consultant_dup_code.png
+  - .claude
+  - .github
+  - node_modules

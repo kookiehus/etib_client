@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://kookiehus.github.io http://localhost:8801; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://kookiehus.github.io http://localhost:8801; connect-src 'self' https://kookiehus.github.io http://localhost:8801; object-src 'none'; base-uri 'self'; form-action 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'"><meta name="referrer" content="no-referrer"><script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display='none'}}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ETIB PARFUM — каталог ароматов</title>
 <meta name="description" content="Каталог ароматов ETIB PARFUM: новинки, пирамида нот и звучание каждого аромата. Подбор за три вопроса, поиск по ноте, названию и номеру.">
@@ -174,6 +174,15 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <noscript><p style="padding:24px;text-align:center;color:#1D1033;background:#F4F1FB">Для просмотра каталога включите JavaScript.</p></noscript>
+<script>
+/* защита фото: нет «сохранить как», перетаскивания и печати (скриншот сайт запретить не может — на фото водяной знак) */
+(function(){var hit=function(e){var t=e.target;return t&&t.closest&&t.closest('img,.stage,.btl,.dt-btl,.show-art,.slide-stage,.tile,.dt-visual')};
+document.addEventListener('contextmenu',function(e){if(hit(e))e.preventDefault()},true);
+document.addEventListener('dragstart',function(e){if(hit(e))e.preventDefault()},true);
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&/^[sp]$/i.test(e.key))e.preventDefault()},true);
+function lock(r){(r.querySelectorAll?r.querySelectorAll('img'):[]).forEach(function(i){i.draggable=false})}
+lock(document);new MutationObserver(function(m){m.forEach(function(x){x.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.tagName==='IMG')n.draggable=false;lock(n)}})})}).observe(document.documentElement,{childList:true,subtree:true})})();
+</script>
 <script src="app.js"></script>
 </body>
 </html>
