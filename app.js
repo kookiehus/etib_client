@@ -1,15 +1,18 @@
-/* ETIB PARFUM — клиентский каталог, «Зимний журнал ароматов».
+/* ETIB PARFUM — клиентский каталог, концепция «Dopamine».
    Данные и фото берутся вживую с сайта для сотрудников (etibparfum-catalog): <base>cards.js задаёт window.CARDS.
    Для проверки можно указать другой источник: ?base=http://localhost:8801/ */
 (function () {
   'use strict';
 
   const DEFAULT_BASE = 'https://kookiehus.github.io/etibparfum-catalog/';
+  /* подпись поля с маркой аромата — владелец может поменять здесь */
+  const BRAND_LABEL = 'По мотивам';
   const FAV_KEY = 'etib-client-fav-v1';
   const EASE = 'cubic-bezier(.22,1,.36,1)';
   const EASE_IO = 'cubic-bezier(.76,0,.24,1)';
+  const SPRING = 'cubic-bezier(.34,1.56,.64,1)';
+  const STAGE = '#7a7a7c';
   const RM = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const FINE = window.matchMedia('(hover: hover) and (pointer: fine)');
   const WIDE = window.matchMedia('(min-width: 1080px)');
 
   const $ = (id) => document.getElementById(id);
@@ -18,11 +21,20 @@
   const SEC = { 'ЖЕНСКИЕ': 'Женские', 'МУЖСКИЕ': 'Мужские', 'УНИСЕКС': 'Унисекс', 'ПРЕМИУМ': 'Премиум' };
   const SEC_SLUG = { 'ЖЕНСКИЕ': 'w', 'МУЖСКИЕ': 'm', 'УНИСЕКС': 'u', 'ПРЕМИУМ': 'p' };
   const TIER = { top: 'Верхние ноты', heart: 'Ноты сердца', base: 'Базовые ноты', all: 'Все ноты' };
-  const TIER_SUB = { top: 'Первые минуты', heart: 'Сердце аромата', base: 'Остаётся на коже', all: 'Состав' };
   const typeName = (t) => String(t || '').replace(/\s*\/\s*/g, ' и ').replace(/ и С/, ' и с');
   const groupName = (g) => String(g || '').replace(/\s*\/\s*/g, ', ').replace(/Легк/g, 'Лёгк').replace(/легк/g, 'лёгк').replace(/Зелен/g, 'Зелён').replace(/зелен/g, 'зелён');
-  const COLS = ['pink', 'green', 'brown', 'yellow', 'mauve'];
+  const commas = (s) => String(s || '').replace(/\s*·\s*/g, ', ');
   const smooth = () => (RM.matches ? 'auto' : 'smooth');
+
+  /* ——— бережные формулировки: из текстов каталога убираем то, что магазин не обещает ——— */
+  const FORBID = /(^|[^а-яё])(подар(?!ок)|дарим|бесплатн|акци[яию]|скидк|лучш|час(а|ов|ами)?(?![а-яё])|оригинал|стойк|гарант|наличи|держится|часами|на часы|выдающ|афродиз|лечеб|здоровь|идеал|незабыва|не исчезн|к обеду|интимн|обаяни|произвести впечатлени|в центре внимани)|\d+\s*[–-]\s*\d+\s*(минут|час)|\d+\s*(минут|час)/i;
+  function cleanText(t) {
+    let s = String(t || '');
+    s = s.replace(/дарит/g, 'даёт').replace(/Дарит/g, 'Даёт');
+    s = s.replace(/(^|[.!?]\s+)(через|спустя)\s+[\d\s–-]+(минут[а-яё]*|час[а-яё]*)\s*,?\s*([а-яё])/gi, (m, a, b, c, d) => a + d.toUpperCase());
+    return sentences(s).filter((x) => !FORBID.test(x)).join(' ').trim();
+  }
+  function cleanPhrase(t) { return FORBID.test(t) ? '' : String(t || ''); }
 
   /* ——— источник данных ——— */
   function getBase() {
@@ -46,7 +58,6 @@
       const s = document.createElement('script');
       s.id = 'feed';
       s.async = true;
-      /* метка времени — чтобы не получить устаревший каталог из кеша */
       s.src = BASE + 'cards.js?t=' + Math.floor(Date.now() / 60000);
       const timer = setTimeout(() => reject(new Error('timeout')), 20000);
       s.onload = () => {
@@ -85,6 +96,35 @@
     return it.hay.indexOf(t) !== -1;
   }
 
+  /* ——— цвет аромата: сочное поле по фото нот (и цвету карточки в каталоге) ——— */
+  const HUES = ['cherry', 'tangerine', 'lilac', 'lime', 'cobalt', 'bubble', 'amber'];
+  const HUE_RULES = [
+    ['cherry', /вишн|черешн|малин|клубник|земляник|пион|^роза|дамасская роза|питахай|франжипан|гранат|ягод|личи|ревен|смородин|ежевик|красн/],
+    ['tangerine', /^апельсин$|красный апельсин|сицилийский апельсин|мандарин|грейпфрут|персик|абрикос|мёд|^мед|манго|папай|шафран|корица|кардамон|имбир|гвоздик|перец|юдзу|клементин|цитрус/],
+    ['lilac', /лаванд|фиалк|ирис|слив|гелиотроп|лотос|глицин|сирен|черник|голубик|орхиде|шалфей/],
+    ['lime', /яблок|бергамот|лайм|лимон|мят|^чай|зелён|зелен|огур|базилик|груш|бамбук|трав|листь|инжир|фисташ|петитгрейн|ананас/],
+    ['cobalt', /морск|озон|водн|соль|^лёд|^лед|минерал|аквати|ветивер|кедр|пачул|^кожа|ладан|амброксан|мох|^уд$|можжевел|полын/],
+    ['bubble', /сахарн|маршмел|сахар|пудр|мускус|жасмин|магноли|тубероз|апельсиновый цвет|цветок апельсин|флердоранж|нарцисс|ландыш|хлоп|сливк|молок|кокос|гардени|розовый/],
+    ['amber', /ванил|карамел|какао|шоколад|кофе|тонка|пралине|бензоин|амбр(?!окс)|^ром$|коньяк|бренди|сандал|орех|миндал|табак|ириск|сухофрукт|финик|ладанник/],
+  ];
+  const COL_HUE = { pink: ['cherry', 'bubble'], green: ['lime'], brown: ['amber'], yellow: ['tangerine', 'amber'], mauve: ['lilac'] };
+  function hueOf(notes, col, extra) {
+    const sc = {};
+    HUES.forEach((h) => { sc[h] = 0; });
+    notes.forEach((n, i) => {
+      const k = String(n || '').toLowerCase().trim();
+      const r = HUE_RULES.find((x) => x[1].test(k));
+      if (r) sc[r[0]] += i === 0 ? 4 : 3;
+    });
+    (extra || []).forEach((n) => {
+      const r = HUE_RULES.find((x) => x[1].test(String(n).toLowerCase().trim()));
+      if (r) sc[r[0]] += 1;
+    });
+    (COL_HUE[col] || []).forEach((h, i) => { sc[h] += i === 0 ? 2 : 1; });
+    const order = HUES.slice().sort((a, b) => sc[b] - sc[a]);
+    return order;
+  }
+
   /* ——— состояние ——— */
   let ITEMS = [];
   const BY_ID = new Map();
@@ -94,10 +134,6 @@
   try { fav = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]')); } catch (e) { fav = new Set(); }
   const saveFav = () => { try { localStorage.setItem(FAV_KEY, JSON.stringify([...fav])); } catch (e) { /* хранилище недоступно */ } };
 
-  function lastSentence(t) {
-    const parts = sentences(t);
-    return parts.length ? parts[parts.length - 1] : '';
-  }
   function sentences(t) { return String(t || '').trim().split(/(?<=[.!?…])\s+/).filter(Boolean); }
 
   function buildItems(cards) {
@@ -115,13 +151,15 @@
       const item = {
         id, key, no, cat, nm: c.nm || '', pr: c.pr || '', type: c.type || '', fam,
         comp: c.comp || '', pyr, dir: c.dir || '', brand: c.brand || '', sex: c.sex || '',
-        season: c.season || '', occ: c.occ || '', style: c.style || '', sound: c.sound || '',
+        season: cleanPhrase(c.season), occ: cleanPhrase(c.occ), style: cleanText(c.style), sound: cleanText(c.sound),
         ph: (c.ph || []).slice(0, 3).map(abs), bt: abs(c.bt), notes: (c.notes || []).slice(0, 3),
-        col: COLS.indexOf(c.col) !== -1 ? c.col : 'mauve',
-        isNew: c.new === true, order: j,
+        col: c.col || '', isNew: c.new === true, order: j,
       };
-      /* подпись плитки — ноты: три фото-ноты или начало пирамиды */
-      item.line = (item.notes.length ? item.notes : String((pyr[0] || [])[1] || item.comp).split(',').map((x) => x.trim()).filter(Boolean).slice(0, 3)).join('\u00a0· ');
+      const tops = String((pyr[0] || [])[1] || '').split(',');
+      const hs = hueOf(item.notes, item.col, tops);
+      item.hue = hs[0];
+      item.hue2 = hs.find((h) => h !== item.hue && h !== 'cobalt') || 'lilac';
+      item.line = (item.notes.length ? item.notes : String((pyr[0] || [])[1] || item.comp).split(',').map((x) => x.trim()).filter(Boolean).slice(0, 3)).join(', ');
       /* ярус каждой фото-ноты — из пирамиды, а не по порядку фото */
       item.noteTierKey = item.notes.map((n) => {
         const k = norm(n);
@@ -129,7 +167,7 @@
         return hit ? hit[0] : '';
       });
       /* «Об аромате» — только утверждённый владельцем текст (ok:true); черновики клиентам не показываем */
-      item.about = c.ok === true ? (c.mkt || '') : '';
+      item.about = c.ok === true ? cleanText(c.mkt || '') : '';
       item.codeN = no.toLowerCase();
       item.codeNum = (no.match(/\d+/) || [''])[0];
       item.noteList = item.comp.split(',').map((n) => n.trim().toLowerCase().replace(/ё/g, 'е')).filter(Boolean);
@@ -140,20 +178,33 @@
     });
   }
 
-  /* ——— плитка аромата: графитовая студия, три фото нот сверху, флакон, номер ——— */
+  /* имя аромата для крупного набора: без марки в начале, разбито на две строки */
+  function splitName(it) {
+    let n = it.nm.trim();
+    const b = it.brand.trim();
+    const low = n.toLowerCase();
+    if (b) {
+      const bl = b.toLowerCase();
+      const last = bl.split(/\s+/).pop();
+      if (low.indexOf(bl + ' ') === 0) n = n.slice(b.length).trim();
+      else if (low.indexOf('by ' + bl + ' ') === 0) n = n.slice(b.length + 3).trim();
+      else if (last.length > 2 && low.indexOf(last + ' ') === 0) n = n.slice(last.length).trim();
+      else if (last.length > 2 && low.indexOf('by ' + last + ' ') === 0) n = n.slice(last.length + 3).trim();
+    }
+    if (!n) n = it.nm;
+    const w = n.split(/\s+/);
+    if (w.length === 1) return [n, ''];
+    let best = 1, bd = 1e9;
+    for (let i = 1; i < w.length; i++) {
+      const d = Math.abs(w.slice(0, i).join(' ').length - w.slice(i).join(' ').length);
+      if (d < bd) { bd = d; best = i; }
+    }
+    return [w.slice(0, best).join(' '), w.slice(best).join(' ')];
+  }
+
+  /* ——— плитки ——— */
   function imgTag(src, alt, cls, eager) {
     return src ? '<img' + (cls ? ' class="' + cls + '"' : '') + ' alt="' + esc(alt) + '"' + (eager ? '' : ' loading="lazy"') + ' decoding="async" src="' + esc(src) + '">' : '';
-  }
-  function artHTML(it, opts) {
-    opts = opts || {};
-    return '<div class="art studio">' +
-        '<div class="art-ph" aria-hidden="true">' + [0, 1, 2].map((i) => '<span>' + imgTag(it.ph[i], '', '', opts.eager) + '</span>').join('') + '</div>' +
-        (opts.name ? '<p class="art-nm">' + esc(it.nm) + '</p>' : '') +
-        '<span class="shd" aria-hidden="true"></span>' +
-        '<div class="btl">' + imgTag(it.bt, 'Флакон ' + it.nm, '', opts.eager) + '</div>' +
-        '<span class="code" aria-hidden="true">' + esc(it.no) + '</span>' +
-        (it.isNew ? '<span class="badge-new">Новинка</span>' : '') +
-      '</div>';
   }
   function wireImgs(root) {
     root.querySelectorAll('img').forEach((img) => {
@@ -162,65 +213,63 @@
       img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true });
     });
   }
-  /* плитка — контейнер: ссылка на карточку и отдельная кнопка «В избранное» (не вложены друг в друга) */
   function linkStar(it) {
     return '<a class="tile-link" href="#' + esc(encodeURIComponent(it.id)) + '" aria-label="' + esc(it.no + ', ' + it.nm) + '"></a>' +
-      '<button class="star" type="button" aria-pressed="' + fav.has(it.id) + '" aria-label="В избранное: ' + esc(it.nm) + '"><svg><use href="#i-star"/></svg></button>';
+      '<button class="star" type="button" aria-pressed="' + fav.has(it.id) + '" aria-label="В избранное: ' + esc(it.nm) + '"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>';
   }
-  function tileEl(it, opts) {
+  function artHTML(it, eager) {
+    return '<div class="art stage">' +
+        '<div class="btl">' + imgTag(it.bt, 'Флакон ' + it.nm, '', eager) + '</div>' +
+        '<span class="stk code h-' + it.hue + '" aria-hidden="true">' + esc(it.no) + '</span>' +
+        (it.isNew ? '<span class="stk stk-new" aria-hidden="true">Новинка</span>' : '') +
+      '</div>';
+  }
+  /* плитка каталога: графитовая студия, код-наклейка, название */
+  function tileEl(it) {
     const el = document.createElement('article');
     el.className = 'tile';
     el.dataset.id = it.id;
-    el.innerHTML = linkStar(it) + artHTML(it, opts) +
-      '<div class="meta">' +
-        '<h3 class="name">' + esc(it.nm) + '</h3>' +
-        (it.line ? '<p class="snd">' + esc(it.line) + '</p>' : '') +
-      '</div>';
+    el.innerHTML = linkStar(it) + artHTML(it) +
+      '<div class="meta"><h3 class="name">' + esc(it.nm) + '</h3>' + (it.line ? '<p class="snd">' + esc(it.line) + '</p>' : '') + '</div>';
     wireImgs(el);
     return el;
   }
-  /* разворот новинки: как карточка в каталоге для сотрудников, только крупнее */
-  function spreadEl(it) {
+  /* карточка-сторис для лент: сочное поле вокруг студии */
+  function storyEl(it, opts) {
+    opts = opts || {};
     const el = document.createElement('article');
-    el.className = 'tile spread c-' + it.col;
+    el.className = 'tile tile-c h-' + it.hue + (opts.big ? ' tile-big' : '');
     el.dataset.id = it.id;
-    const text = sentences(it.about || it.sound).slice(0, 2).join(' ');
-    el.innerHTML = linkStar(it) + artHTML(it, { name: true }) +
-      '<div class="sp-body">' +
-        '<p class="sp-kick">' + esc(SEC[it.cat] || it.cat) + (it.dir ? ', ' + esc(it.dir.replace(/\s*·\s*/g, ', ')) : '') + '</p>' +
-        (text ? '<p class="sp-tx">' + esc(text) + '</p>' : '') +
-        '<span class="sp-go" aria-hidden="true">Читать об аромате</span>' +
-      '</div>';
+    el.innerHTML = linkStar(it) + artHTML(it) +
+      '<div class="meta"><h3 class="name">' + esc(it.nm) + '</h3>' +
+      (opts.big && it.ph.length ? '<div class="avs" aria-hidden="true">' + it.ph.map((p) => '<span>' + imgTag(p, '') + '</span>').join('') + '</div>' : '') +
+      (it.line ? '<p class="snd">' + esc(it.line) + '</p>' : '') + '</div>';
     wireImgs(el);
     return el;
   }
 
-  /* ——— тематические главы ——— */
+  /* ——— главы ——— */
   const has = (re) => (it) => it.noteList.some((n) => re.test(n));
   const WORLDS = [
-    { id: 'vanilla', t: 'Ваниль', w: 'с ванилью', fn: has(/ванил/), ph: /ванил/, lead: 'Тёплая, сливочная, уютная — с ней сладкие ароматы звучат мягче.' },
-    { id: 'rose', t: 'Роза', w: 'с розой', fn: (it) => it.noteList.some((n) => /роз/.test(n) && !/розов/.test(n)), ph: /^(роза|дамасская роза|майская роза|чёрная роза|черная роза)$/, lead: 'Самая многоликая цветочная нота: бывает прозрачной и свежей, а бывает бархатной и тёплой.' },
-    { id: 'citrus', t: 'Цитрусы', w: 'с цитрусами', fn: has(/бергамот|лимон|мандарин|апельсин(?!ов)|грейпфрут|лайм|юдзу|цитрус|цитрон|помело|клементин/), ph: /^(лимон|мандарин|апельсин|грейпфрут|красный апельсин|сицилийский апельсин|бергамот)$/, lead: 'Бергамот, лимон, мандарин, грейпфрут — яркое начало и много света.' },
-    { id: 'wood', t: 'Древесные', w: 'с древесными нотами', fn: has(/кедр|сандал|ветивер|гваяк|древес|дерев|кашмеран|папирус|^уд$|\sуд$|^уд\s/), ph: /^(кедр|сандал|древесные ноты|ветивер|виргинский кедр)$/, lead: 'Кедр, сандал, ветивер: сухое тепло, глубина и спокойствие.' },
-    { id: 'spice', t: 'Пряности', w: 'с пряностями', fn: has(/кориц|перец|кардамон|гвоздик|мускатн|имбир|шафран|тмин|бадьян|пряны|специ/), ph: /^(корица|кардамон|имбирь|розовый перец|перец|чёрный перец)$/, lead: 'Корица, кардамон, перец, имбирь — тепло, которое чувствуешь с первого вдоха.' },
+    { id: 'vanilla', t: 'Ваниль', w: 'с ванилью', hue: 'amber', fn: has(/ванил/), ph: /ванил/, lead: 'Тёплая, сливочная, уютная: с ней сладкие ароматы звучат мягче.' },
+    { id: 'rose', t: 'Роза', w: 'с розой', hue: 'cherry', fn: (it) => it.noteList.some((n) => /роз/.test(n) && !/розов/.test(n)), ph: /^(роза|дамасская роза|майская роза|чёрная роза|черная роза)$/, lead: 'Многоликая цветочная нота: бывает прозрачной и свежей, а бывает бархатной и тёплой.' },
+    { id: 'citrus', t: 'Цитрусы', w: 'с цитрусами', hue: 'tangerine', fn: has(/бергамот|лимон|мандарин|апельсин(?!ов)|грейпфрут|лайм|юдзу|цитрус|цитрон|помело|клементин/), ph: /^(лимон|мандарин|апельсин|грейпфрут|красный апельсин|сицилийский апельсин|бергамот)$/, lead: 'Бергамот, лимон, мандарин, грейпфрут: яркое начало и много света.' },
+    { id: 'wood', t: 'Древесные', w: 'с древесными нотами', hue: 'cobalt', fn: has(/кедр|сандал|ветивер|гваяк|древес|дерев|кашмеран|папирус|^уд$|\sуд$|^уд\s/), ph: /^(кедр|сандал|древесные ноты|ветивер|виргинский кедр)$/, lead: 'Кедр, сандал, ветивер: сухое тепло, глубина и спокойствие.' },
+    { id: 'spice', t: 'Пряности', w: 'с пряностями', hue: 'lilac', fn: has(/кориц|перец|кардамон|гвоздик|мускатн|имбир|шафран|тмин|бадьян|пряны|специ/), ph: /^(корица|кардамон|имбирь|розовый перец|перец|чёрный перец)$/, lead: 'Корица, кардамон, перец, имбирь: тепло, которое чувствуешь с первого вдоха.' },
   ];
   const THEMES = [
-    { id: 'winter', t: 'Для зимних вечеров', label: 'Для зимних вечеров', more: 'Все ароматы для зимних вечеров', layout: 'photo',
-      lead: 'Мороз за окном, рано темнеет — время тёплых ароматов. Эти мы советуем на зиму и прохладные вечера.',
-      bridge: 'Ищете что-то теплее? Дальше — ароматы для зимних вечеров.',
+    { id: 'winter', t: 'Для зимних вечеров', label: 'Для зимних вечеров', more: 'Все ароматы для зимних вечеров', hue: 'amber',
+      lead: 'Мороз за окном, рано темнеет. Эти ароматы мы советуем на зиму и прохладные вечера.',
       fn: (it) => /зим/i.test(it.season), ph: /ванил|корица|какао|кофе|табак|пралине|мёд|амбр/ },
-    { id: 'party', t: 'На праздник', label: 'На праздник', more: 'Все ароматы на праздник', layout: 'feature',
-      lead: 'Новогодняя ночь, вечеринка, важный вечер — ароматы, которые мы советуем на праздник.',
-      bridge: 'А теперь — к празднику.',
+    { id: 'party', t: 'На праздник', label: 'На праздник', more: 'Все ароматы на праздник', hue: 'cherry',
+      lead: 'Новогодняя ночь, вечеринка, важный вечер: ароматы, которые мы советуем на праздник.',
       fn: (it) => /праздн/i.test(it.occ), ph: /малина|клубника|роза|пион|личи|ежевика|слива/ },
-    { id: 'worlds', t: 'Миры нот', layout: 'worlds', bridge: 'Есть любимая нота? Начните с неё.', lead: 'Выберите любимую ноту — и посмотрите, в каких ароматах она звучит.' },
-    { id: 'fresh', t: 'Свежие на каждый день', label: 'Свежие на каждый день', more: 'Все свежие на каждый день', layout: 'light',
-      lead: 'Лёгкие, чистые, ненавязчивые — для офиса, прогулок и обычного дня.',
-      bridge: 'Хочется полегче? Свежие ароматы на каждый день.',
+    { id: 'worlds', t: 'Миры нот', worlds: true, lead: 'Выберите любимую ноту и посмотрите, в каких ароматах она звучит.' },
+    { id: 'fresh', t: 'Свежие на каждый день', label: 'Свежие на каждый день', more: 'Все свежие на каждый день', hue: 'lime',
+      lead: 'Лёгкие, чистые, ненавязчивые: для работы, прогулок и обычного дня.',
       fn: (it) => it.fresh && /повседнев|офис/i.test(it.occ), ph: /грейпфрут|лимон|бергамот|мята|морские|зелёное яблоко|огурец/ },
   ];
 
-  /* по разделам по очереди, чтобы лента не состояла из одного раздела */
   function interleave(list) {
     const by = {};
     list.forEach((it) => { (by[it.cat] = by[it.cat] || []).push(it); });
@@ -237,21 +286,16 @@
     for (const it of list) for (let i = 0; i < it.ph.length; i++) if (it.ph[i] && !used.has(it.ph[i])) { used.add(it.ph[i]); return { src: it.ph[i], note: it.notes[i] }; }
     return null;
   }
-
-  function railHTML(cls) { return '<div class="rail ' + (cls || '') + '" data-rail></div>'; }
   function fillRail(rail, list, opts) {
-    rail.replaceChildren(...list.map((it) => tileEl(it, opts)));
-  }
-  function moreBtn(id, label) {
-    return '<div class="wrap ch-more"><button class="more" type="button" data-set="' + id + '">' + esc(label) + '</button></div>';
+    rail.replaceChildren(...list.map((it) => storyEl(it, opts)));
   }
 
   const SETS = {};
+  const usedPh = new Set();
   function buildChapters() {
     const box = $('chapters');
     box.innerHTML = '';
     const shown = new Set();
-    const usedPh = new Set();
     const take = (list, n) => {
       const fresh = list.filter((it) => !shown.has(it.id));
       const out = fresh.concat(list.filter((it) => shown.has(it.id))).slice(0, n);
@@ -259,66 +303,49 @@
       return out;
     };
     ITEMS.filter((it) => it.isNew).forEach((it) => shown.add(it.id));
-    THEMES.forEach((T) => {
-      if (T.bridge) box.insertAdjacentHTML('beforeend', '<p class="bridge wrap">' + esc(T.bridge) + '</p>');
+    THEMES.forEach((T, ti) => {
       const sec = document.createElement('section');
-      sec.className = 'ch ch-' + T.layout;
+      sec.className = 'ch ch-theme';
       sec.id = 'ch-' + T.id;
       sec.setAttribute('aria-labelledby', 'ch-' + T.id + '-t');
-      if (T.layout === 'worlds') { buildWorlds(sec, T, usedPh, shown); box.appendChild(sec); return; }
+      if (T.worlds) { buildWorlds(sec, T, shown); box.appendChild(sec); return; }
       const all = interleave(ITEMS.filter(T.fn));
       if (!all.length) return;
       SETS[T.id] = { id: T.id, label: T.label, fn: T.fn };
       const ph = pickPhoto(all, T.ph, usedPh);
-      const head = '<h2 class="ch-t" id="ch-' + T.id + '-t" data-reveal>' + esc(T.t) + '</h2><p class="ch-lead" data-reveal>' + esc(T.lead) + '</p>';
-      if (T.layout === 'photo') {
-        sec.innerHTML =
-          '<div class="ch-hero">' +
-            (ph ? '<div class="ch-ph" data-parallax><img alt="" loading="lazy" decoding="async" src="' + esc(ph.src) + '"></div>' : '') +
-            '<div class="wrap ch-hero-tx">' + head + '</div>' +
-          '</div>' + railHTML() + moreBtn(T.id, T.more);
-        fillRail(sec.querySelector('.rail'), take(all, 12));
-      } else if (T.layout === 'feature') {
-        const list = take(all, 13);
-        const f = list[0];
-        sec.innerHTML = '<div class="wrap ch-head">' + head + '</div>' +
-          '<div class="wrap"><div class="feat" id="feat-' + T.id + '"></div></div>' + railHTML() + moreBtn(T.id, T.more);
-        const fe = tileEl(f, { name: true });
-        fe.classList.add('feature', 'c-' + f.col);
-        const sp = document.createElement('div');
-        sp.className = 'feat-tx';
-        sp.innerHTML = '<p class="feat-q">' + esc(sentences(f.sound).slice(-2).join(' ')) + '</p>' +
-          (f.occ ? '<p class="feat-occ"><b>Повод:</b> ' + esc(f.occ) + '</p>' : '');
-        fe.querySelector('.meta').appendChild(sp);
-        sec.querySelector('.feat').appendChild(fe);
-        fillRail(sec.querySelector('.rail'), list.slice(1));
-      } else {
-        sec.innerHTML = '<div class="wrap ch-head">' +
-          (ph ? '<div class="ch-orb" aria-hidden="true"><img alt="" loading="lazy" decoding="async" src="' + esc(ph.src) + '"></div>' : '') +
-          head + '</div>' + railHTML() + moreBtn(T.id, T.more);
-        fillRail(sec.querySelector('.rail'), take(all, 12));
-      }
+      const list = take(all, 12);
+      const deco = list.filter((it) => it.bt).slice(0, 2);
+      sec.innerHTML =
+        '<div class="wrap"><div class="block h-' + T.hue + (ti % 2 ? ' flip' : '') + '">' +
+          '<h2 class="block-t" id="ch-' + T.id + '-t">' + esc(T.t) + '</h2>' +
+          '<p class="block-lead">' + esc(T.lead) + '</p>' +
+          '<button class="link-btn" type="button" data-set="' + T.id + '">' + esc(T.more) + '</button>' +
+          '<div class="block-deco" aria-hidden="true">' + deco.map((it, i) => '<div class="stage d' + i + '">' + imgTag(it.bt, '') + '</div>').join('') +
+            (ph ? '<span class="ph-stk">' + imgTag(ph.src, '') + '</span>' : '') + '</div>' +
+        '</div></div>' +
+        '<div class="rail" data-rail></div>';
+      fillRail(sec.querySelector('.rail'), list);
+      wireImgs(sec);
       box.appendChild(sec);
     });
   }
 
-  function buildWorlds(sec, T, usedPh, shown) {
+  function buildWorlds(sec, T, shown) {
     const worlds = WORLDS.map((w) => {
       const raw = interleave(ITEMS.filter(w.fn));
-      /* сначала то, чего ещё не было в предыдущих главах */
       const list = raw.filter((it) => !shown.has(it.id)).concat(raw.filter((it) => shown.has(it.id)));
       list.slice(0, 12).forEach((it) => shown.add(it.id));
       SETS[w.id] = { id: w.id, label: 'Ароматы ' + w.w, fn: w.fn };
       return Object.assign({}, w, { list, photo: pickPhoto(list, w.ph, usedPh) });
     }).filter((w) => w.list.length);
     if (!worlds.length) return;
-    sec.innerHTML = '<div class="wrap ch-head"><h2 class="ch-t" id="ch-worlds-t" data-reveal>' + esc(T.t) + '</h2><p class="ch-lead" data-reveal>' + esc(T.lead) + '</p></div>' +
+    sec.innerHTML = '<div class="wrap ch-head"><h2 class="giant-h" id="ch-worlds-t">' + esc(T.t) + '</h2><p class="ch-lead">' + esc(T.lead) + '</p></div>' +
       '<div class="doors scroller" role="tablist" aria-label="Ноты">' + worlds.map((w, i) =>
-        '<button class="door" type="button" role="tab" aria-selected="' + (i === 0) + '" data-world="' + w.id + '">' +
-          (w.photo ? '<img alt="" loading="lazy" decoding="async" src="' + esc(w.photo.src) + '">' : '') +
-          '<span>' + esc(w.t) + '</span></button>').join('') + '</div>' +
+        '<button class="door h-' + w.hue + '" type="button" role="tab" aria-selected="' + (i === 0) + '" data-world="' + w.id + '">' +
+          '<span class="door-ph">' + (w.photo ? '<img alt="" loading="lazy" decoding="async" src="' + esc(w.photo.src) + '">' : '') + '</span>' +
+          '<span class="door-t">' + esc(w.t) + '</span></button>').join('') + '</div>' +
       '<div class="wrap"><p class="world-lead" id="worldLead" aria-live="polite"></p></div>' +
-      railHTML('rail-world') + '<div class="wrap ch-more"><button class="more" type="button" id="worldMore"></button></div>';
+      '<div class="rail rail-world" data-rail></div><div class="wrap ch-more"><button class="btn btn-line" type="button" id="worldMore"></button></div>';
     wireImgs(sec);
     const rail = sec.querySelector('.rail');
     const show = (id, anim) => {
@@ -334,18 +361,31 @@
     };
     sec.querySelector('.doors').addEventListener('click', (e) => {
       const d = e.target.closest('.door');
-      if (d) { show(d.dataset.world, true); d.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: smooth() }); }
+      if (d) { pop(d); show(d.dataset.world, true); d.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: smooth() }); }
     });
     show(worlds[0].id, false);
   }
 
   function cascade(box) {
     if (RM.matches || !box.animate) return;
-    [...box.children].slice(0, 6).forEach((el, i) => {
-      el.animate([{ opacity: 0, transform: 'translateY(40px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 760, delay: i * 70, easing: EASE, fill: 'backwards' });
-      const b = el.querySelector('.btl img');
-      if (b) b.animate([{ transform: 'translateY(30%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1000, delay: 120 + i * 70, easing: EASE, fill: 'backwards' });
+    [...box.children].slice(0, 5).forEach((el, i) => {
+      el.animate([{ opacity: 0, transform: 'translateX(48px) rotate(3deg)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: i * 60, easing: EASE, fill: 'backwards' });
     });
+  }
+
+  /* ——— под настроение ——— */
+  function buildMoods() {
+    const sweet = ITEMS.filter((it) => it.sweet), fresh = ITEMS.filter((it) => it.fresh);
+    const M = [
+      { t: 'Сладкие', hue: 'bubble', attr: 'data-mood="sweet"', ph: pickPhoto(sweet, /сахар|маршмел|ваниль|карамел|пралине/, usedPh) },
+      { t: 'Свежие', hue: 'lime', attr: 'data-mood="fresh"', ph: pickPhoto(fresh, /яблок|бергамот|лимон|мята|грейпфрут/, usedPh) },
+      SETS.winter && { t: 'Зимние вечера', hue: 'amber', attr: 'data-set="winter"', ph: pickPhoto(ITEMS.filter(SETS.winter.fn), /какао|кофе|табак|корица/, usedPh) },
+      SETS.party && { t: 'Праздник', hue: 'cherry', attr: 'data-set="party"', ph: pickPhoto(ITEMS.filter(SETS.party.fn), /малин|клубник|личи|пион/, usedPh) },
+      { t: 'Новинки', hue: 'cobalt', attr: 'data-mood="new"', ph: pickPhoto(ITEMS.filter((it) => it.isNew), /./, usedPh) },
+    ].filter(Boolean);
+    $('moods').innerHTML = M.map((m) => '<button class="mood h-' + m.hue + '" type="button" ' + m.attr + '>' +
+      (m.ph ? '<span class="mood-ph">' + imgTag(m.ph.src, '') + '</span>' : '') + '<span class="mood-t">' + esc(m.t) + '</span></button>').join('');
+    wireImgs($('moods'));
   }
 
   /* ——— подбор аромата ——— */
@@ -371,19 +411,21 @@
       (a.when === 'winter' && /зим/.test(it.season) ? 2 : 0) + (a.when === 'summer' && /лет/.test(it.season) ? 2 : 0) + (a.when === 'party' && /праздн/.test(it.occ) ? 2 : 0);
     return res.map((it) => [it, score(it)]).sort((x, y) => y[1] - x[1] || x[0].order - y[0].order).map((x) => x[0]);
   }
+  function pickBars(n) {
+    return '<div class="bars bars-pick" aria-hidden="true">' + PICK.map((_, i) => '<i class="' + (i < n ? 'on' : '') + '"></i>').join('') + '</div>';
+  }
   function renderPick() {
     const box = $('pickSteps');
     const res = $('pickRes');
     if (pk.step < PICK.length) {
       const S = PICK[pk.step];
-      box.innerHTML =
-        '<div class="pk-prog" aria-hidden="true">' + PICK.map((_, i) => '<span class="' + (i < pk.step ? 'done' : i === pk.step ? 'now' : '') + '"></span>').join('') + '</div>' +
+      box.innerHTML = pickBars(pk.step) +
         '<p class="pk-n">Вопрос ' + (pk.step + 1) + ' из ' + PICK.length + '</p>' +
         '<h3 class="pk-q">' + S.q + '</h3>' +
-        '<div class="pk-opts">' + S.o.map((o) => '<button class="pk-o" type="button" data-pk="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>' +
+        '<div class="pk-opts">' + S.o.map((o, i) => '<button class="pk-o" type="button" data-pk="' + o[0] + '" style="--r:' + [-2.5, 2, -1.5, 2.5][i] + 'deg">' + o[1] + '</button>').join('') + '</div>' +
         (pk.step ? '<button class="pk-back" type="button" data-pk-back><svg aria-hidden="true"><use href="#i-left"/></svg>Назад</button>' : '');
       res.innerHTML = '';
-      if (!RM.matches && box.animate) box.querySelectorAll('.pk-q,.pk-o').forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: i * 55, easing: EASE, fill: 'backwards' }));
+      if (!RM.matches && box.animate) box.querySelectorAll('.pk-q,.pk-o').forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateX(40px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: i * 50, easing: EASE, fill: 'backwards' }));
       return;
     }
     let list = pickMatch(pk.a, true);
@@ -391,199 +433,142 @@
     if (relaxed) list = pickMatch(pk.a, false);
     const a = pk.a;
     const label = ({ fresh: 'Свежие ароматы', sweet: 'Сладкие ароматы' }[a.kind] || 'Ароматы') +
-      ({ she: ' для неё', he: ' для него' }[a.who] || '') + ' — ' +
+      ({ she: ' для неё', he: ' для него' }[a.who] || '') + ' ' +
       ({ winter: 'на зиму', summer: 'на лето', party: 'на праздник', day: 'на каждый день' }[a.when] || '');
     SETS.pick = { id: 'pick', label: label, fn: (it) => list.indexOf(it) !== -1 };
-    box.innerHTML =
-      '<div class="pk-prog" aria-hidden="true">' + PICK.map(() => '<span class="done"></span>').join('') + '</div>' +
-      '<h3 class="pk-q pk-done">' + (list.length ? 'Вам могут подойти' : 'Точных совпадений нет') + '</h3>' +
+    box.innerHTML = pickBars(3) +
+      '<h3 class="pk-q">' + (list.length ? 'Вам могут подойти' : 'Точных совпадений нет') + '</h3>' +
       '<p class="pk-sum">' + esc(label) + '</p>' +
-      (relaxed && list.length ? '<p class="pk-sum">Точных совпадений нет — показываем самые близкие.</p>' : '') +
-      (!list.length ? '<p class="pk-sum">Попробуйте изменить ответы, например выбрать «Неважно».</p>' : '');
-    res.innerHTML = '<div class="rail rail-pick" data-rail></div>' +
-      '<div class="pk-end">' + (list.length > 10 ? '<button class="more" type="button" data-set="pick">Показать все варианты</button>' : '') +
-      '<button class="pk-again" type="button" data-pk-again>Подобрать заново</button></div>';
+      (relaxed && list.length ? '<p class="pk-sum">Точных совпадений нет, показываем самые близкие.</p>' : '') +
+      (!list.length ? '<p class="pk-sum">Попробуйте изменить ответы, например выбрать «Неважно».</p>' : '') +
+      '<div class="pk-end">' + (list.length > 10 ? '<button class="btn" type="button" data-set="pick">Показать все варианты</button>' : '') +
+      '<button class="btn btn-line" type="button" data-pk-again>Подобрать заново</button></div>';
+    res.innerHTML = '<div class="rail rail-pick" data-rail></div>';
     const rail = res.querySelector('.rail');
     fillRail(rail, list.slice(0, 10));
+    bindRails();
     cascade(rail);
   }
   function bindPick() {
     $('picker').addEventListener('click', (e) => {
       const o = e.target.closest('[data-pk]');
-      if (o) { pk.a[PICK[pk.step].k] = o.dataset.pk; pk.step++; o.classList.add('on'); setTimeout(renderPick, RM.matches ? 0 : 180); return; }
+      if (o) { pk.a[PICK[pk.step].k] = o.dataset.pk; pk.step++; o.classList.add('on'); pop(o); setTimeout(renderPick, RM.matches ? 0 : 260); return; }
       if (e.target.closest('[data-pk-back]')) { pk.step = Math.max(0, pk.step - 1); renderPick(); return; }
       if (e.target.closest('[data-pk-again]')) { pk.step = 0; pk.a = {}; renderPick(); scrollToEl($('pick'), 0); }
     });
     renderPick();
   }
 
-  /* ——— обложка ——— */
-  let coverList = [];
-  let coverAt = 0;
-  let coverTimer = 0;
-  function buildCover() {
-    coverList = ITEMS.filter((it) => it.isNew && it.bt);
-    if (!coverList.length) coverList = ITEMS.filter((it) => it.bt).slice(0, 5);
-    coverList = coverList.slice(0, 6);
-    $('coverBtls').innerHTML = coverList.map((it, i) => '<div class="cb' + (i === 0 ? ' on' : '') + '" data-i="' + i + '">' + imgTag(it.bt, '', '', i === 0) + '</div>').join('');
-    $('coverDots').innerHTML = coverList.map((it, i) => '<button type="button" tabindex="-1" data-cov="' + i + '" class="' + (i === 0 ? 'on' : '') + '"><span></span></button>').join('');
-    $('coverDots').hidden = coverList.length < 2;
-    setCover(0, true);
-    $('coverDots').addEventListener('click', (e) => { const b = e.target.closest('[data-cov]'); if (b) { setCover(+b.dataset.cov); restartCover(); } });
-    $('coverCap').addEventListener('click', () => { const it = coverList[coverAt]; if (it) openCard(it, null); });
-    return coverList.slice(0, 2).map((it) => it.bt);
+  /* ——— первый экран: новинки как сторис ——— */
+  let heroList = [];
+  let heroAt = 0;
+  let heroVisible = true;
+  function buildHero() {
+    heroList = ITEMS.filter((it) => it.isNew && it.bt);
+    const allNew = heroList.length > 0;
+    if (!heroList.length) heroList = ITEMS.filter((it) => it.bt).slice(0, 5);
+    heroList = heroList.slice(0, 6);
+    document.querySelector('.hero-burst').hidden = !allNew;
+    $('heroBars').innerHTML = heroList.map(() => '<i><b></b></i>').join('');
+    $('heroBars').hidden = heroList.length < 2;
+    $('heroSlides').innerHTML = heroList.map((it, i) =>
+      '<div class="slide h-' + it.hue + '" data-i="' + i + '" aria-hidden="' + (i !== 0) + '">' +
+        '<div class="slide-stage stage">' + imgTag(it.bt, 'Флакон ' + it.nm, 'slide-btl', i === 0) + '</div>' +
+        '<span class="stk code slide-code" aria-hidden="true">' + esc(it.no) + '</span>' +
+        '<div class="slide-meta">' +
+          '<div class="slide-notes" aria-hidden="true">' + it.ph.map((p) => '<span>' + imgTag(p, '', '', i === 0) + '</span>').join('') +
+            (it.line ? '<em>' + esc(it.line) + '</em>' : '') + '</div>' +
+          '<p class="slide-nm"><b>' + esc(it.nm) + '</b><small>' + esc(SEC[it.cat] || it.cat) + '</small></p>' +
+          '<button class="btn btn-on" type="button" data-open="' + esc(it.id) + '"' + (i ? ' tabindex="-1"' : '') + ' aria-label="Смотреть аромат ' + esc(it.nm) + '"><span>Смотреть<span class="xs-hide"> аромат</span></span></button>' +
+        '</div>' +
+      '</div>').join('');
+    wireImgs($('heroSlides'));
+    $('heroPrev').addEventListener('click', () => setHero(heroAt - 1, true));
+    $('heroNext').addEventListener('click', () => setHero(heroAt + 1, true));
+    $('heroBars').addEventListener('animationend', (e) => { if (e.animationName === 'fill' && heroRunning()) setHero(heroAt + 1); });
+    /* свайп по первому экрану */
+    let x0 = null, y0 = 0;
+    const fr = $('heroFrame');
+    fr.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    fr.addEventListener('touchend', (e) => {
+      if (x0 == null) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      x0 = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3) setHero(heroAt + (dx < 0 ? 1 : -1), true);
+    }, { passive: true });
+    if ('IntersectionObserver' in window) new IntersectionObserver((en) => { heroVisible = en[0].isIntersecting; syncHeroRun(); }, { threshold: 0.35 }).observe(fr);
+    document.addEventListener('visibilitychange', syncHeroRun);
+    setHero(0, false, true);
+    /* высота подписи (ноты, название, кнопка) — по самой высокой из сторис, чтобы студия не наезжала на текст */
+    const measure = () => {
+      const h = Math.max(...[...document.querySelectorAll('#heroSlides .slide-meta')].map((m) => m.offsetHeight));
+      if (h > 0) fr.style.setProperty('--mh', h + 'px');
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    return heroList.slice(0, 2).map((it) => it.bt);
   }
-  function setCover(i, first) {
-    coverAt = (i + coverList.length) % coverList.length;
-    const it = coverList[coverAt];
-    if (!it) return;
-    document.querySelectorAll('#coverBtls .cb').forEach((b) => {
-      const on = +b.dataset.i === coverAt;
-      if (on && !b.classList.contains('on') && !first) {
-        const img = b.querySelector('img');
-        if (img && !img.getAttribute('src')) img.src = it.bt;
-      }
-      b.classList.toggle('on', on);
+  const heroRunning = () => !RM.matches && heroVisible && !document.hidden && !dtOpen && heroList.length > 1;
+  function syncHeroRun() { $('heroFrame').classList.toggle('run', heroRunning()); }
+  function setHero(i, user, first) {
+    const n = heroList.length;
+    if (!n) return;
+    const prevAt = heroAt;
+    heroAt = (i + n) % n;
+    const it = heroList[heroAt];
+    const fr = $('heroFrame');
+    HUES.forEach((h) => fr.classList.remove('h-' + h));
+    fr.classList.add('h-' + it.hue);
+    document.querySelectorAll('#heroBars i').forEach((b, j) => {
+      b.className = j < heroAt ? 'done' : j === heroAt ? 'now' : '';
+      const fill = b.firstChild;
+      if (j === heroAt) { fill.style.animation = 'none'; void fill.offsetWidth; fill.style.animation = ''; }
     });
-    document.querySelectorAll('#coverDots [data-cov]').forEach((b) => b.classList.toggle('on', +b.dataset.cov === coverAt));
-    $('coverName').textContent = it.nm;
-    $('cover').style.setProperty('--glow', 'var(--c-' + it.col + ')');
-    /* заранее грузим следующий флакон */
-    const nx = document.querySelector('#coverBtls .cb[data-i="' + ((coverAt + 1) % coverList.length) + '"] img');
-    if (nx && nx.loading === 'lazy') nx.loading = 'eager';
-  }
-  function restartCover() {
-    clearInterval(coverTimer);
-    if (RM.matches || coverList.length < 2) return;
-    coverTimer = setInterval(() => { if (!document.hidden && coverVisible && !dtOpen) setCover(coverAt + 1); }, 6000);
-  }
-
-  /* знак на обложке — точно по ширине */
-  function fitMast() {
-    const w = $('mastW');
-    w.style.fontSize = '';
-    const avail = $('cover').clientWidth - (WIDE.matches ? 96 : 28);
-    const fs = parseFloat(getComputedStyle(w).fontSize);
-    const need = w.scrollWidth;
-    if (need > 0) w.style.fontSize = Math.min(fs * avail / need, 300).toFixed(2) + 'px';
-    $('cover').style.setProperty('--mf', w.style.fontSize);
-  }
-
-  /* небо: тёплое боке и редкий снег. Канвас рисуется, только пока обложка на экране */
-  let coverVisible = true;
-  function sky() {
-    const cv = $('sky');
-    const ctx = cv.getContext && cv.getContext('2d');
-    if (!ctx) return;
-    let W = 0, H = 0, dpr = 1, raf = 0, last = 0;
-    const sprite = (rgb) => {
-      const s = document.createElement('canvas');
-      s.width = s.height = 128;
-      const g = s.getContext('2d');
-      const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-      gr.addColorStop(0, 'rgba(' + rgb + ',1)');
-      gr.addColorStop(0.55, 'rgba(' + rgb + ',.55)');
-      gr.addColorStop(1, 'rgba(' + rgb + ',0)');
-      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-      return s;
-    };
-    const warm = sprite('242,196,126'), cool = sprite('170,196,255'), rose = sprite('246,190,200');
-    let bok = [], snow = [];
-    const seed = () => {
-      const n = W > 900 ? 22 : 9;
-      bok = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 14 + Math.random() * (W > 900 ? 70 : 44), a: 0.05 + Math.random() * 0.16, v: 0.04 + Math.random() * 0.12, p: Math.random() * 6.28, s: Math.random() < 0.62 ? warm : Math.random() < 0.5 ? cool : rose }));
-      snow = Array.from({ length: W > 900 ? 90 : 44 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 0.5 + Math.random() * 1.7, v: 0.18 + Math.random() * 0.55, p: Math.random() * 6.28, a: 0.35 + Math.random() * 0.5 }));
-    };
-    const size = () => {
-      const r = cv.getBoundingClientRect();
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      W = r.width; H = r.height;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      seed();
-    };
-    const draw = (t) => {
-      const dt = last ? Math.min(70, t - last) / 16.7 : 1;
-      last = t;
-      ctx.clearRect(0, 0, W, H);
-      ctx.globalCompositeOperation = 'lighter';
-      for (const b of bok) {
-        b.y -= b.v * dt; b.p += 0.004 * dt;
-        if (b.y < -b.r * 2) { b.y = H + b.r; b.x = Math.random() * W; }
-        ctx.globalAlpha = b.a * (0.75 + 0.25 * Math.sin(b.p * 3));
-        const x = b.x + Math.sin(b.p) * 18;
-        ctx.drawImage(b.s, x - b.r, b.y - b.r, b.r * 2, b.r * 2);
-      }
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.fillStyle = '#fff';
-      for (const s of snow) {
-        s.y += s.v * dt; s.p += 0.012 * dt;
-        if (s.y > H + 4) { s.y = -4; s.x = Math.random() * W; }
-        ctx.globalAlpha = s.a;
-        ctx.beginPath(); ctx.arc(s.x + Math.sin(s.p) * 10, s.y, s.r, 0, 6.283); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    };
-    /* бережём батарею: 30 кадров в секунду, пауза через 20 с без действий, на слабых устройствах — один неподвижный кадр */
-    const conn = navigator.connection || {};
-    const still = RM.matches || conn.saveData === true || (navigator.hardwareConcurrency || 8) <= 4;
-    let lastAct = performance.now();
-    const loop = (t) => {
-      raf = 0;
-      if (!last || t - last >= 32) draw(t);
-      if (coverVisible && !document.hidden && !dtOpen && t - lastAct < 20000) raf = requestAnimationFrame(loop);
-    };
-    const kick = () => { if (!raf && !still) { last = 0; raf = requestAnimationFrame(loop); } };
-    const wake = () => { lastAct = performance.now(); kick(); };
-    ['scroll', 'touchstart', 'pointermove', 'keydown'].forEach((ev) => window.addEventListener(ev, wake, { passive: true }));
-    size();
-    draw(0);
-    let rt = 0;
-    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { size(); draw(0); kick(); }, 150); });
-    if ('IntersectionObserver' in window) new IntersectionObserver((en) => { coverVisible = en[0].isIntersecting; if (coverVisible) kick(); }).observe($('cover'));
-    document.addEventListener('visibilitychange', wake);
-    sky.kick = wake;
-    kick();
+    document.querySelectorAll('#heroSlides .slide').forEach((s) => {
+      const on = +s.dataset.i === heroAt;
+      s.classList.toggle('on', on);
+      s.setAttribute('aria-hidden', String(!on));
+      const b = s.querySelector('[data-open]');
+      if (b) b.tabIndex = on ? 0 : -1;
+      if (on) s.querySelectorAll('img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; });
+    });
+    const nx = document.querySelector('#heroSlides .slide[data-i="' + ((heroAt + 1) % n) + '"]');
+    if (nx) nx.querySelectorAll('img[loading="lazy"]').forEach((im) => { im.loading = 'eager'; });
+    if (!first && !RM.matches) {
+      const s = document.querySelector('#heroSlides .slide.on');
+      const dir = (heroAt > prevAt || (prevAt === n - 1 && heroAt === 0)) ? 1 : -1;
+      const st0 = s.querySelector('.slide-stage');
+      st0.animate([{ transform: 'translateX(' + (dir * 60) + '%) rotate(' + (dir * 14) + 'deg)', opacity: 0 }, { transform: 'rotate(5deg)', opacity: 1 }], { duration: 720, easing: EASE });
+      s.querySelectorAll('.slide-notes span').forEach((p, k) => p.animate([{ transform: 'scale(0)' }, { transform: 'none' }], { duration: 520, delay: 160 + k * 70, easing: SPRING, fill: 'backwards' }));
+      const code = s.querySelector('.slide-code');
+      code.animate([{ transform: 'scale(0) rotate(-30deg)' }, { transform: 'rotate(-6deg)' }], { duration: 560, delay: 320, easing: SPRING, fill: 'backwards' });
+      s.querySelector('.slide-meta').animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 120, easing: EASE, fill: 'backwards' });
+    }
+    if (user) syncHeroRun();
   }
 
-  /* ——— прокрутка: шапка, параллакс фото глав и обложки, появление заголовков ——— */
-  const PAR = new Set();
+  /* ——— прокрутка: шапка, активный пункт нижней навигации ——— */
   function bindScroll() {
     const top = $('top');
-    const cover = $('cover');
-    const stage = $('coverStage');
-    const mast = $('mast');
     let raf = 0;
     const upd = () => {
       raf = 0;
       const y = window.scrollY;
-      const ch = cover.offsetHeight;
-      top.classList.toggle('solid', y > ch * 0.6);
+      top.classList.toggle('solid', y > 8);
       const ba = $('barAnchor').getBoundingClientRect().top;
-      top.classList.toggle('away', ba < topH() && $('catalog').getBoundingClientRect().bottom > 200);
-      if (!RM.matches && y < ch) {
-        stage.style.transform = 'translate3d(0,' + (y * 0.28).toFixed(1) + 'px,0)';
-        mast.style.transform = 'translate3d(0,' + (y * 0.45).toFixed(1) + 'px,0)';
-        mast.style.opacity = String(Math.max(0, 1 - y / (ch * 0.75)).toFixed(3));
-      }
-      if (RM.matches) return;
+      top.classList.toggle('away', ba < top.offsetHeight && $('catalog').getBoundingClientRect().bottom > 200);
       const vh = window.innerHeight;
-      PAR.forEach((el) => {
-        const r = el.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > vh) return;
-        const p = (r.top + r.height / 2 - vh / 2) / vh;   /* -1…1 */
-        const img = el.firstElementChild;
-        if (img) img.style.transform = 'translate3d(0,' + (p * -14).toFixed(2) + '%,0) scale(1.18)';
-      });
+      const cat = $('catalog').getBoundingClientRect();
+      const pick = $('pick').getBoundingClientRect();
+      let cur = 'home';
+      if (cat.top < vh * 0.5) cur = st.f.fav ? 'fav' : 'catalog';
+      else if (pick.top < vh * 0.5 && pick.bottom > vh * 0.3) cur = 'pick';
+      document.querySelectorAll('#dock [data-dock]').forEach((a) => { if (a.dataset.dock === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
     };
+    bindScroll.upd = upd;
     window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(upd); }, { passive: true });
     upd();
-    if (!('IntersectionObserver' in window)) { document.querySelectorAll('[data-reveal]').forEach((el) => el.classList.add('in')); return; }
-    const io = new IntersectionObserver((en) => en.forEach((e) => {
-      if (e.target.hasAttribute('data-parallax')) { if (e.isIntersecting) PAR.add(e.target); else PAR.delete(e.target); return; }
-      if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-    }), { rootMargin: '0px 0px -12% 0px' });
-    document.querySelectorAll('[data-reveal],[data-parallax]').forEach((el) => io.observe(el));
   }
 
   /* стрелки у лент на компьютере */
@@ -606,7 +591,7 @@
         if (!b) return;
         r.scrollBy({ left: (b.classList.contains('prev') ? -1 : 1) * r.clientWidth * 0.85, behavior: smooth() });
       });
-      new ResizeObserver(sync).observe(r);
+      if (window.ResizeObserver) new ResizeObserver(sync).observe(r);
       sync();
     });
   }
@@ -635,9 +620,12 @@
     $('empty').hidden = n > 0;
     const favEmpty = st.f.fav && !n && !fav.size;
     $('emptyT').textContent = favEmpty ? 'В избранном пока пусто' : 'Ничего не найдено';
-    $('emptyS').textContent = favEmpty ? 'Нажмите на звёздочку у аромата — он появится здесь.' : 'Проверьте написание или уберите часть фильтров.';
+    $('emptyS').textContent = favEmpty ? 'Нажмите на сердечко у аромата, и он появится здесь.' : 'Проверьте написание или уберите часть фильтров.';
     $('reset').hidden = !narrowed;
-    $('catTitle').textContent = st.q.trim() ? 'Результаты поиска' : st.set ? st.set.label : st.sec ? SEC[st.sec] : (st.f.fav && !st.f.new ? 'Избранное' : 'Весь каталог');
+    const onlyF = Object.keys(st.f).filter((k) => st.f[k]);
+    const fTitle = onlyF.length === 1 ? { fav: 'Избранное', new: 'Новинки', sweet: 'Сладкие ароматы', fresh: 'Свежие ароматы' }[onlyF[0]] : '';
+    $('catTitle').textContent = st.q.trim() ? 'Поиск' : st.set ? st.set.label : st.sec ? SEC[st.sec] : (fTitle || 'Каталог');
+    $('catTitle').classList.toggle('long', $('catTitle').textContent.length > 12);
     $('qClr').hidden = !st.q;
     $('qClr').parentNode.classList.toggle('has-q', !!st.q);
     const sc = $('setChip');
@@ -645,12 +633,15 @@
     if (st.set) sc.innerHTML = esc(st.set.label) + '<svg aria-hidden="true"><use href="#i-close"/></svg>';
     sc.setAttribute('aria-label', st.set ? 'Убрать фильтр: ' + st.set.label : '');
     syncNoteChips();
+    if (bindScroll.upd) bindScroll.upd();
   }
 
   function resetAll() {
     st.q = ''; $('q').value = '';
     st.sec = ''; st.group = ''; st.set = null;
     Object.keys(st.f).forEach((k) => { st.f[k] = false; });
+    $('groupsBtn').setAttribute('aria-expanded', 'false');
+    $('groups').hidden = true;
     syncControls();
     renderGroups();
     apply();
@@ -674,12 +665,11 @@
     syncControls();
   }
 
-  let NOTE_TOP = [];
   function buildNotes() {
     const cnt = {};
     ITEMS.forEach((it) => it.comp.split(',').forEach((n) => { n = n.trim().toLowerCase(); if (n && n.length < 18) cnt[n] = (cnt[n] || 0) + 1; }));
-    NOTE_TOP = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 12);
-    $('noteChips').innerHTML = NOTE_TOP.map((n) => '<button class="nchip" type="button" data-note="' + esc(n) + '" aria-pressed="false">' + esc(n) + '</button>').join('');
+    const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]).slice(0, 12);
+    $('noteChips').innerHTML = top.map((n) => '<button class="nchip" type="button" data-note="' + esc(n) + '" aria-pressed="false">' + esc(n) + '</button>').join('');
   }
   function syncNoteChips() {
     const toks = String(st.q).toLowerCase().replace(/ё/g, 'е').split(/\s+/);
@@ -696,8 +686,7 @@
   }
   function scrollToResults() {
     const t = $('catTitle').getBoundingClientRect().top;
-    const want = topH() + 12;
-    if (t < want - 10 || $('grid').getBoundingClientRect().top > window.innerHeight * 0.85) scrollToEl($('catTitle'), 12);
+    if (t < topH() + 2 || $('grid').getBoundingClientRect().top > window.innerHeight * 0.85) scrollToEl($('catTitle'), 12);
   }
 
   function bindControls() {
@@ -707,7 +696,7 @@
       clearTimeout(tmr);
       tmr = setTimeout(() => { st.q = q.value; apply(); }, 140);
     });
-    q.addEventListener('keydown', (e) => { if (e.key === 'Enter') { q.blur(); } });
+    q.addEventListener('keydown', (e) => { if (e.key === 'Enter') q.blur(); });
     $('qClr').addEventListener('click', () => { q.value = ''; st.q = ''; apply(); q.focus(); });
     $('tabs').addEventListener('click', (e) => {
       const b = e.target.closest('[role=tab]');
@@ -721,6 +710,7 @@
     $('chips').addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
+      pop(b);
       if (b.id === 'setChip') { st.set = null; apply(); return; }
       if (b.id === 'groupsBtn') {
         const open = b.getAttribute('aria-expanded') !== 'true';
@@ -736,6 +726,7 @@
     $('groups').addEventListener('click', (e) => {
       const b = e.target.closest('[data-g]');
       if (!b) return;
+      pop(b);
       st.group = st.group === b.dataset.g ? '' : b.dataset.g;
       document.querySelectorAll('#groups [data-g]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.g === st.group)));
       syncControls();
@@ -744,6 +735,7 @@
     $('noteChips').addEventListener('click', (e) => {
       const b = e.target.closest('[data-note]');
       if (!b) return;
+      pop(b);
       const n = b.dataset.note;
       const nn = n.toLowerCase().replace(/ё/g, 'е');
       let toks = q.value.split(/\s+/).filter(Boolean);
@@ -756,7 +748,6 @@
     $('reset').addEventListener('click', resetAll);
     document.querySelector('[data-reset]').addEventListener('click', resetAll);
 
-    /* плитки везде: главы, подбор, каталог, похожие в карточке */
     document.addEventListener('click', (e) => {
       const tile = e.target.closest('.tile');
       if (tile) {
@@ -769,8 +760,26 @@
         openCard(it, srcFromCard(tile));
         return;
       }
+      const op = e.target.closest('[data-open]');
+      if (op) {
+        const it = BY_ID.get(op.dataset.open);
+        const slide = op.closest('.slide');
+        if (it) openCard(it, slide ? { rectEl: slide.querySelector('.slide-stage'), btlEl: slide.querySelector('.slide-btl'), hideEl: slide.querySelector('.slide-btl') } : null);
+        return;
+      }
+      const mood = e.target.closest('[data-mood]');
+      if (mood) {
+        pop(mood);
+        resetAll();
+        st.f[mood.dataset.mood] = true;
+        syncControls();
+        apply();
+        scrollToEl($('catTitle'), 12);
+        return;
+      }
       const set = e.target.closest('[data-set]');
       if (set && SETS[set.dataset.set]) {
+        pop(set);
         resetAll();
         st.set = SETS[set.dataset.set];
         apply();
@@ -780,9 +789,10 @@
       const go = e.target.closest('[data-go],[data-home]');
       if (!go) return;
       e.preventDefault();
+      if (go.closest('#dock')) pop(go);
       if (go.hasAttribute('data-home')) { window.scrollTo({ top: 0, behavior: smooth() }); return; }
       const g = go.dataset.go;
-      if (g === 'fav') { st.f.fav = !st.f.fav; syncControls(); apply(); scrollToEl($('catTitle'), 12); }
+      if (g === 'fav') { resetAll(); st.f.fav = true; syncControls(); apply(); scrollToEl($('catTitle'), 12); }
       else if (g === 'search') { scrollToEl($('barAnchor'), -2); setTimeout(() => $('q').focus({ preventScroll: true }), RM.matches ? 0 : 650); }
       else if (g === 'pick') scrollToEl($('pick'), 0);
       else if (g === 'catalog') scrollToEl($('catalog'), 0);
@@ -794,24 +804,37 @@
     saveFav();
     const on = fav.has(it.id);
     document.querySelectorAll('.tile[data-id="' + CSS.escape(it.id) + '"] .star').forEach((s) => { s.setAttribute('aria-pressed', String(on)); pop(s); });
-    if (dtOpen && dtOpen.it === it) { const s = sheet.querySelector('.dt-star'); if (s) { s.setAttribute('aria-pressed', String(on)); pop(s); } }
+    if (dtOpen && dtOpen.it === it) sheet.querySelectorAll('.dt-fav').forEach((s) => { s.setAttribute('aria-pressed', String(on)); pop(s); });
     updateFavCount();
     if (st.f.fav && !on) apply();
   }
-  const pop = (b) => { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); };
+  /* наклейка «подпрыгивает» при нажатии */
+  function pop(b) {
+    if (RM.matches || !b || !b.animate) return;
+    b.animate([{ transform: 'scale(1)' }, { transform: 'scale(.9) rotate(-3deg)', offset: 0.35 }, { transform: 'scale(1.06) rotate(1.5deg)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out', composite: 'add' });
+  }
   function updateFavCount() {
     const n = ITEMS.filter((it) => fav.has(it.id)).length;
     document.querySelectorAll('.fav-count').forEach((c) => { c.hidden = !n; c.textContent = String(n); });
   }
 
-  /* ——— карточка аромата: история, которую листают ——— */
+  let toastT = 0;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastT);
+    toastT = setTimeout(() => { t.hidden = true; }, 2400);
+  }
+
+  /* ——— карточка аромата ——— */
   const dt = $('dt');
   const sheet = $('dtSheet');
   const backdrop = $('dtBackdrop');
   let dtOpen = null;   // { it, src, pushed }
   let busy = false;
   let lastFocus = null;
-  let closeQueued = false;   /* Esc/× во время анимации — закрываем, как только она закончится */
+  let closeQueued = false;
   const settle = () => { busy = false; if (closeQueued && dtOpen) { closeQueued = false; requestClose(); } else closeQueued = false; };
 
   function similar(it) {
@@ -826,7 +849,7 @@
     }).filter((p) => p[1] > 3).sort((a, b) => b[1] - a[1] || a[0].order - b[0].order).slice(0, 10).map((p) => p[0]);
   }
 
-  /* для каждого яруса — своя фотография ноты */
+  /* для каждого яруса — своя фотография ноты; фото без своего яруса не подставляем */
   function tierPhotos(it) {
     const used = new Set();
     const out = {};
@@ -834,13 +857,23 @@
       const i = it.noteTierKey.findIndex((t, j) => t === p[0] && it.ph[j] && !used.has(j));
       if (i !== -1) { used.add(i); out[p[0]] = i; }
     });
-    /* фото без своего яруса не подставляем: подпись всегда должна совпадать с ярусом */
     return out;
   }
 
-  function nameSize(nm) {
-    const L = nm.length;
-    return L > 40 ? 's4' : L > 30 ? 's3' : L > 20 ? 's2' : 's1';
+  /* «Когда» и «Куда»: понятные подписи вместо служебных значений каталога */
+  const OCC_MAP = { 'повседневный': 'на каждый день', 'выходной': 'выходные', 'расслабленное настроение': 'отдых', 'вечер': 'вечером' };
+  const TO_SEASON = /^(холодная погода)$/;
+  const TO_OCC = /^(отпуск)$/;
+  function fitTags(it) {
+    const s0 = String(it.season || '').split(/,\s*/).map((x) => x.trim()).filter(Boolean);
+    const o0 = String(it.occ || '').split(/,\s*/).map((x) => x.trim()).filter(Boolean);
+    const season = s0.filter((x) => !TO_OCC.test(x)).concat(o0.filter((x) => TO_SEASON.test(x)));
+    const occ = o0.filter((x) => !TO_SEASON.test(x)).concat(s0.filter((x) => TO_OCC.test(x))).map((x) => OCC_MAP[x] || x);
+    const uniq = (a) => a.filter((x, i) => a.indexOf(x) === i);
+    return { season: uniq(season), occ: uniq(occ) };
+  }
+  function stickers(list, cls) {
+    return list.filter(Boolean).map((x, i) => '<span class="stk ' + (cls || '') + '" style="--r:' + ((i % 2 ? 1.5 : -2) + (i % 3 === 2 ? 1 : 0)) + 'deg">' + esc(x) + '</span>').join('');
   }
 
   function detailHTML(it, sim) {
@@ -849,63 +882,110 @@
     const at = list.indexOf(it);
     const prev = list[(at - 1 + list.length) % list.length];
     const next = list[(at + 1) % list.length];
+    const [l1, l2] = splitName(it);
     const fact = (l, v) => v ? '<div><dt>' + l + '</dt><dd>' + esc(cap(v)) + '</dd></div>' : '';
     const tiers = it.pyr.map((p) => {
       const i = tp[p[0]];
       const src = i != null ? it.ph[i] : '';
-      return '<section class="tier' + (src ? '' : ' noph') + '">' +
-        (src ? '<figure class="tier-ph" data-tpar><img alt="' + esc(it.notes[i] || '') + '" loading="lazy" decoding="async" src="' + esc(src) + '">' +
-          (it.notes[i] ? '<figcaption>' + esc(cap(it.notes[i])) + '</figcaption>' : '') + '</figure>' : '') +
-        '<div class="tier-tx"><p class="tier-s">' + TIER_SUB[p[0]] + '</p><h3 class="tier-h">' + (TIER[p[0]] || 'Ноты') + '</h3>' +
-        '<p class="tier-n">' + esc(cap(p[1])) + '</p></div></section>';
+      const h = hueOf(String(p[1]).split(','), '')[0];
+      return '<div class="tier h-' + h + '">' +
+        (src ? '<figure class="tier-ph"><img alt="" loading="lazy" decoding="async" src="' + esc(src) + '"><figcaption>' + esc(cap(it.notes[i] || '')) + '</figcaption></figure>' : '') +
+        '<div class="tier-tx"><h4>' + (TIER[p[0]] || 'Ноты') + '</h4><p>' + esc(cap(p[1])) + '</p></div></div>';
     }).join('');
+    /* «Как звучит»: образ в кавычках — крупно, остальное — обычным текстом */
+    const snd = sentences(it.sound);
+    const qm = it.sound.match(/^«([^»]{3,60})»\s*[—–-]\s*([\s\S]+)$/);
+    const sq = qm ? '«' + qm[1] + '»' : (snd[0] || '');
+    const stx = qm ? cap(qm[2]) : snd.slice(1).join(' ');
+    const { season, occ } = fitTags(it);
+    const notesStk = [0, 1, 2].map((i) => it.ph[i] ? '<figure class="nst n' + i + '"><span>' + imgTag(it.ph[i], '', '', true) + '</span>' + (it.notes[i] ? '<figcaption>' + esc(it.notes[i]) + '</figcaption>' : '') + '</figure>' : '').join('');
     return '' +
-      '<div class="dt-bar" aria-hidden="true">' + (it.bt ? '<img alt="" src="' + esc(it.bt) + '">' : '') + '<span>' + esc(it.no) + '</span><b>' + esc(it.nm) + '</b></div>' +
-      '<div class="dt-ctrl">' +
-        '<button class="dt-btn dt-star" type="button" aria-pressed="' + fav.has(it.id) + '" aria-label="В избранное: ' + esc(it.nm) + '"><svg><use href="#i-star"/></svg></button>' +
-        '<button class="dt-btn dt-close" type="button" aria-label="Закрыть"><svg><use href="#i-close"/></svg></button>' +
+      '<div class="dt-top">' +
+        '<button class="rbtn dt-close" type="button" aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
+        '<div class="dt-mini" aria-hidden="true"><span class="stk code h-' + it.hue + '">' + esc(it.no) + '</span><b>' + esc(it.nm) + '</b></div>' +
+        '<button class="rbtn dt-share" type="button" aria-label="Поделиться ссылкой на аромат"><svg aria-hidden="true"><use href="#i-share"/></svg></button>' +
       '</div>' +
+      '<div class="bars dt-bars" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i></div>' +
       '<div class="dt-grid">' +
-      '<div class="dt-visual studio">' +
-        '<div class="dt-tri">' + [0, 1, 2].map((i) => '<figure class="dt-ph"><div class="dt-pi">' + (it.ph[i] ? '<img alt="" src="' + esc(it.ph[i]) + '" decoding="async">' : '') + '</div></figure>').join('') + '</div>' +
-        '<h2 class="dt-title ' + nameSize(it.nm) + '" id="dtName">' + esc(it.nm) + '</h2>' +
-        '<div class="dt-no" aria-label="Номер ' + esc(it.no) + '">' + esc(it.no) + '</div>' +
-        '<div class="dt-shadow"></div>' +
-        '<div class="dt-btl"><div class="dt-bp">' + (it.bt ? '<img alt="Флакон ' + esc(it.nm) + '" src="' + esc(it.bt) + '" decoding="async">' : '') + '</div></div>' +
-        '<div class="dt-hint" aria-hidden="true"><svg><use href="#i-down"/></svg></div>' +
-      '</div>' +
-      '<div class="dt-story">' +
-        '<div class="dt-intro">' +
-          '<p class="dt-kick">' + (it.isNew ? '<span class="dt-new">Новинка</span>' : '') + '<span>' + esc(SEC[it.cat] || it.cat) + '</span>' + (it.type ? '<span>' + esc(typeName(it.type)) + '</span>' : '') + '</p>' +
-          (it.pr ? '<p class="dt-pr">Как читается: <b>' + esc(it.pr) + '</b></p>' : '') +
-          '<dl class="dt-facts">' + fact('Направление', it.dir) + fact('Производитель', it.brand) + fact('Пол', it.sex) + '</dl>' +
+        '<div class="dt-visual h-' + it.hue + '">' +
+          '<p class="dt-g g1" aria-hidden="true"><span class="gl">' + esc(l1) + '</span></p>' +
+          '<div class="dt-stage stage"></div>' +
+          '<div class="dt-btl">' + (it.bt ? '<img alt="Флакон ' + esc(it.nm) + '" src="' + esc(it.bt) + '" decoding="async">' : '') + '</div>' +
+          notesStk +
+          (l2 ? '<p class="dt-g g2" aria-hidden="true"><span class="gl">' + esc(l2) + '</span></p>' : '') +
         '</div>' +
-        (tiers ? '<div class="dt-pyr"><h3 class="dt-h">Пирамида аромата</h3>' + tiers + '</div>' : '') +
-        (it.sound ? '<section class="dt-sound"><h3 class="dt-h">Как звучит</h3><p class="q">' + sentences(it.sound).map((s) => '<span>' + esc(s) + ' </span>').join('') + '</p></section>' : '') +
-        (it.season || it.occ || it.style ? '<section class="dt-fit c-' + it.col + '"><h3 class="dt-h">Когда и кому подойдёт</h3>' +
-          (it.bt ? '<img class="fit-btl" alt="" src="' + esc(it.bt) + '" loading="lazy" decoding="async">' : '') +
-          '<dl>' + fact('Сезон', it.season) + fact('Повод', it.occ) + fact('Кому', it.style.split(';')[0].trim()) + '</dl></section>' : '') +
-        (it.about ? '<section class="dt-about"><h3 class="dt-h">Об аромате</h3><p>' + esc(it.about) + '</p></section>' : '') +
-        (sim.length ? '<section class="dt-sim"><h3 class="dt-h">Похожие по нотам</h3><div class="rail rail-sim" data-rail></div></section>' : '') +
-        (list.length > 1 ? '<nav class="dt-nav" aria-label="Другие ароматы">' +
-          '<button type="button" data-nav="' + esc(prev.id) + '"><small><svg aria-hidden="true"><use href="#i-left"/></svg>Предыдущий</small><span>' + esc(prev.nm) + '</span></button>' +
-          '<button type="button" data-nav="' + esc(next.id) + '"><small>Следующий<svg aria-hidden="true"><use href="#i-right"/></svg></small><span>' + esc(next.nm) + '</span></button></nav>' : '') +
-      '</div></div>';
+        '<div class="dt-story">' +
+          '<div class="dt-intro">' +
+            '<div class="dt-stks">' + (it.isNew ? '<span class="stk stk-new" style="--r:-3deg">Новинка</span>' : '') +
+              '<span class="stk h-' + it.hue2 + '" style="--r:2deg">' + esc(SEC[it.cat] || it.cat) + '</span>' +
+              '<span class="stk code stk-ink" style="--r:-1.5deg">' + esc(it.no) + '</span></div>' +
+            '<h2 class="dt-name" id="dtName">' + esc(it.nm) + '</h2>' +
+            (it.pr ? '<p class="dt-pr">Как читается: <b>' + esc(it.pr) + '</b></p>' : '') +
+            (it.dir ? '<div class="pills">' + commas(it.dir).split(', ').map((d) => '<span class="pill">' + esc(d) + '</span>').join('') + '</div>' : '') +
+            '<dl class="facts">' + fact(BRAND_LABEL, it.brand) + fact('Пол', it.sex) + fact('Тип', typeName(it.type)) + '</dl>' +
+          '</div>' +
+          (tiers ? '<section class="dt-sec dt-pyr" data-part="1"><h3 class="dt-h">Пирамида</h3>' + tiers + '</section>' : '') +
+          (sq ? '<section class="dt-sec" data-part="2"><h3 class="dt-h">Как звучит</h3><div class="sound h-' + it.hue2 + '">' +
+            '<p class="sound-q' + (sq.length > 80 ? ' long' : '') + '">' + esc(sq) + '</p>' + (stx ? '<p class="sound-tx">' + esc(stx) + '</p>' : '') + '</div></section>' : '') +
+          (season.length || occ.length || it.style ? '<section class="dt-sec dt-fit" data-part="2"><h3 class="dt-h">Когда и кому подойдёт</h3>' +
+            (season.length ? '<p class="fit-l">Когда</p><div class="stks">' + stickers(season, 'stk-w') + '</div>' : '') +
+            (occ.length ? '<p class="fit-l">Куда</p><div class="stks">' + stickers(occ, 'h-' + it.hue) + '</div>' : '') +
+            (it.style ? '<p class="fit-l">Кому</p><p class="fit-who">' + esc(cap(it.style.split(';')[0].trim())) + '</p>' : '') +
+          '</section>' : '') +
+          (it.about ? '<section class="dt-sec dt-about" data-part="2"><h3 class="dt-h">Об аромате</h3><p>' + esc(it.about) + '</p></section>' : '') +
+          (sim.length ? '<section class="dt-sec dt-sim" data-part="2"><h3 class="dt-h">Похожие по нотам</h3><div class="rail rail-sim" data-rail></div></section>' : '') +
+          (list.length > 1 ? '<nav class="dt-nav" aria-label="Другие ароматы">' +
+            '<button type="button" data-nav="' + esc(prev.id) + '"><small><svg aria-hidden="true"><use href="#i-left"/></svg>Предыдущий</small><span>' + esc(prev.nm) + '</span></button>' +
+            '<button type="button" data-nav="' + esc(next.id) + '"><small>Следующий<svg aria-hidden="true"><use href="#i-right"/></svg></small><span>' + esc(next.nm) + '</span></button></nav>' : '') +
+          '<div class="dt-cta">' +
+            '<button class="btn btn-show" type="button" data-show>Показать консультанту</button>' +
+            '<button class="rbtn dt-fav" type="button" aria-pressed="' + fav.has(it.id) + '" aria-label="В избранное: ' + esc(it.nm) + '"><svg aria-hidden="true"><use href="#i-heart"/></svg></button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
   }
 
-  /* «Похожие» считаем один раз и рисуем, когда карточка уже открылась — чтобы не тормозить анимацию */
+  /* крупные строки имени — точно по ширине поля */
+  function fitGiant(refit) {
+    const vis = sheet.querySelector('.dt-visual');
+    if (!vis) return;
+    const max = WIDE.matches ? 150 : 96;
+    const g = [...vis.querySelectorAll('.dt-g')];
+    /* каждая строка — своим размером, по реальной ширине набора */
+    const sizes = g.map((el) => fitLine(el, el.clientWidth, max, 18));
+    g.forEach((el, i) => { el.style.fontSize = sizes[i] + 'px'; });
+    vis.style.setProperty('--gs', (sizes[0] || 80) + 'px');
+    vis.style.setProperty('--gs2', (sizes[1] || sizes[0] || 80) + 'px');
+    /* латиница шрифта может догрузиться позже кириллицы — после загрузки меряем ещё раз */
+    if (!refit && document.fonts && document.fonts.load) {
+      document.fonts.load('900 100px Unbounded', g.map((el) => el.textContent).join(' ')).then(() => { if (vis.isConnected) fitGiant(true); }, () => {});
+    }
+  }
+  function fitLine(el, avail, max, min) {
+    const span = el.querySelector('.gl') || el;
+    el.style.transition = 'none';
+    el.style.fontSize = '100px';
+    const w = span.offsetWidth;   /* без учёта анимаций transform */
+    if (!w || !avail) return max;
+    /* запас на выступ последней буквы при отрицательном трекинге */
+    return Math.max(min, Math.min(max, Math.floor(avail * 100 / w * 0.96)));
+  }
+  window.addEventListener('resize', () => { if (dtOpen) fitGiant(); if (showOpen) fitShow(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (dtOpen) fitGiant(); });
+
   function fillDetail(it) {
     const sim = similar(it);
     sheet.innerHTML = detailHTML(it, sim);
-    sheet.className = 'dt-sheet c-' + it.col;
+    sheet.className = 'dt-sheet';
+    fitGiant();
     const r = sheet.querySelector('.rail-sim');
     if (!r) return;
     const fill = () => { if (r.isConnected && !r.children.length) { fillRail(r, sim); wireImgs(r); } };
-    setTimeout(() => { if (window.requestIdleCallback) requestIdleCallback(fill, { timeout: 800 }); else fill(); }, RM.matches ? 0 : 1100);
+    setTimeout(() => { if (window.requestIdleCallback) requestIdleCallback(fill, { timeout: 800 }); else fill(); }, RM.matches ? 0 : 900);
   }
 
   function srcFromCard(card) {
-    return card ? { rectEl: card.querySelector('.art'), btlEl: card.querySelector('.btl'), hideEl: card.querySelector('.btl img'), card } : null;
+    return card ? { rectEl: card.querySelector('.art'), btlEl: card.querySelector('.btl img'), hideEl: card.querySelector('.btl img'), card } : null;
   }
   function liveSrc(o) {
     if (!o) return null;
@@ -915,39 +995,27 @@
   }
   const inView = (r) => r.width > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
 
-  function flipFrom(fromEl, toEl) {
-    const a = fromEl.getBoundingClientRect();
-    const b = toEl.getBoundingClientRect();
+  /* перенос элемента из прямоугольника a в его место b: translate + scale */
+  function flip(a, b, uniform) {
     if (!a.height || !b.height) return null;
-    const s = a.height / b.height;
+    const sx = a.width / b.width, sy = a.height / b.height;
+    const s = uniform ? sy : null;
     const dx = (a.left + a.width / 2) - (b.left + b.width / 2);
-    const dy = a.bottom - b.bottom;
-    return 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
+    const dy = (a.top + a.height / 2) - (b.top + b.height / 2);
+    return 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) ' + (uniform ? 'scale(' + s.toFixed(4) + ')' : 'scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')');
   }
-
-  /* окно морфа: прямоугольник плитки, в который на старте помещается верх «студии» карточки */
-  function morphGeom(r, vis) {
+  function clipOf(r) {
     const sr = sheet.getBoundingClientRect();
-    const v = vis.getBoundingClientRect();
-    const lx = v.left - sr.left + Math.max(0, (v.width - r.width) / 2);
-    const ly = v.top - sr.top;
-    const tx = r.left - sr.left - lx, ty = r.top - sr.top - ly;
-    const clip = 'inset(' + ly.toFixed(1) + 'px ' + (sr.width - lx - r.width).toFixed(1) + 'px ' + (sr.height - ly - r.height).toFixed(1) + 'px ' + lx.toFixed(1) + 'px round 18px)';
-    return { clip, tx, ty, t: 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px)' };
+    return 'inset(' + (r.top - sr.top).toFixed(1) + 'px ' + (sr.right - r.right).toFixed(1) + 'px ' + (sr.bottom - r.bottom).toFixed(1) + 'px ' + (r.left - sr.left).toFixed(1) + 'px round 24px)';
   }
-  const shiftTf = (tf, g) => tf.replace(/^translate\(([-\d.]+)px,([-\d.]+)px\)/, (m, x, y) => 'translate(' + (x - g.tx).toFixed(1) + 'px,' + (y - g.ty).toFixed(1) + 'px)');
 
-  function introAnim(D, delay, morph) {
-    sheet.querySelectorAll('.dt-ph').forEach((f, i) => {
-      if (!morph) f.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 1050, delay: delay + i * 110, easing: EASE_IO, fill: 'backwards' });
-      const img = f.querySelector('img');
-      if (img) img.animate([{ transform: 'scale(1.35) translateY(6%)' }, { transform: 'none' }], { duration: 1700, delay: delay + i * 110, easing: EASE, fill: 'backwards' });
-    });
-    const t = sheet.querySelector('.dt-title');
-    if (t) t.animate([{ opacity: 0, transform: 'translateY(40px)', clipPath: 'inset(0 0 100% 0)' }, { opacity: 1, transform: 'none', clipPath: 'inset(0 0 -20% 0)' }], { duration: 1100, delay: delay + 380, easing: EASE, fill: 'backwards' });
-    sheet.querySelector('.dt-no').animate([{ opacity: 0, transform: 'translateX(-30px)' }, { opacity: 1, transform: 'none' }], { duration: 1300, delay: delay + 520, easing: EASE, fill: 'backwards' });
-    sheet.querySelector('.dt-shadow').animate([{ opacity: 0, transform: 'scaleX(.5)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: D * 0.6, easing: EASE, fill: 'backwards' });
-    sheet.querySelector('.dt-ctrl').animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: delay + 600, easing: EASE, fill: 'backwards' });
+  /* появление: строки имени выезжают с боков, наклейки нот «приклеиваются» */
+  function introAnim(delay) {
+    const g = sheet.querySelectorAll('.dt-g');
+    g.forEach((el, i) => el.animate([{ transform: 'translateX(' + (i ? 40 : -40) + '%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 760, delay: delay + i * 90, easing: EASE, fill: 'backwards' }));
+    sheet.querySelectorAll('.nst').forEach((el, i) => el.animate([{ transform: 'scale(0) rotate(-25deg)' }, { transform: 'none' }], { duration: 620, delay: delay + 260 + i * 90, easing: SPRING, fill: 'backwards' }));
+    sheet.querySelectorAll('.dt-stks .stk').forEach((el, i) => el.animate([{ transform: 'scale(0)' }, { transform: 'none' }], { duration: 520, delay: delay + 380 + i * 70, easing: SPRING, fill: 'backwards' }));
+    sheet.querySelectorAll('.dt-top .rbtn,.dt-cta').forEach((el) => el.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: delay + 320, easing: EASE, fill: 'backwards' }));
   }
 
   function openCard(it, src, opts) {
@@ -956,49 +1024,55 @@
     if (dtOpen) { swapCard(it); return; }
     busy = true;
     lastFocus = document.activeElement;
-    fillDetail(it);
-    sheet.style.transform = '';
     dt.hidden = false;
     dt.classList.remove('shown', 'closing');
+    fillDetail(it);
+    sheet.style.transform = '';
     document.body.classList.add('is-locked');
     sheet.scrollTop = 0;
     dtOpen = { it, src, pushed: false };
+    syncHeroRun();
     if (opts.push !== false) {
       try { history.pushState({ etib: it.id }, '', '#' + encodeURIComponent(it.id)); dtOpen.pushed = true; } catch (e) { /* без истории */ }
     }
     bindDetail();
     const done = () => { if (src && src.hideEl) src.hideEl.style.visibility = ''; settle(); };
-    const vis = sheet.querySelector('.dt-visual');
     const r = src && src.rectEl ? src.rectEl.getBoundingClientRect() : null;
     if (RM.matches || !r || !inView(r) || !sheet.animate) {
-      backdrop.style.opacity = '1';
-      const a = sheet.animate ? sheet.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: RM.matches ? 1 : 700, easing: EASE }) : null;
-      if (!RM.matches && sheet.animate) introAnim(700, 120);
+      const a = sheet.animate ? sheet.animate([{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: RM.matches ? 1 : 560, easing: EASE }) : null;
+      if (!RM.matches && sheet.animate) introAnim(120);
       requestAnimationFrame(() => dt.classList.add('shown'));
       if (a) a.onfinish = done; else done();
       sheet.focus({ preventScroll: true });
       return;
     }
-    const g = morphGeom(r, vis);
-    const D = 980;
-    const btl = sheet.querySelector('.dt-btl');
-    const tf = src.btlEl && btl ? flipFrom(src.btlEl, btl) : null;   /* замер до сдвига листа */
-    backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, fill: 'forwards', easing: 'ease' });
-    const main = sheet.animate([{ clipPath: g.clip, transform: g.t }, { clipPath: 'inset(0px 0px 0px 0px round 0px)', transform: 'none' }], { duration: D, easing: EASE_IO });
+    /* морф из плитки: сочное поле раскрывается из её прямоугольника, серая студия и флакон перелетают на место */
+    const D = 820;
+    const stage = sheet.querySelector('.dt-stage');
+    const btl = sheet.querySelector('.dt-btl img');
+    const stf = flip(r, stage.getBoundingClientRect(), false);
+    const btf = src.btlEl && btl ? flip(src.btlEl.getBoundingClientRect(), btl.getBoundingClientRect(), true) : null;
+    sheet.animate([{ clipPath: clipOf(r) }, { clipPath: 'inset(0px 0px 0px 0px round 0px)' }], { duration: D, easing: EASE_IO });
+    backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: D * 0.6, easing: 'ease' });
+    const vis = sheet.querySelector('.dt-visual');
+    const fc = getComputedStyle(vis).backgroundColor;
+    vis.animate([{ backgroundColor: STAGE }, { backgroundColor: STAGE, offset: 0.18 }, { backgroundColor: fc }], { duration: D * 0.8, easing: 'ease' });
+    if (stf) stage.animate([{ transform: stf + ' rotate(0deg)', borderRadius: '22px' }, { transform: 'rotate(-3deg)' }], { duration: D, easing: EASE_IO });
+    if (btf) btl.animate([{ transform: btf }, { transform: 'none' }], { duration: D, easing: EASE_IO });
+    sheet.querySelectorAll('.dt-story,.dt-bars').forEach((el) => el.animate([{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: D * 0.45, easing: EASE, fill: 'backwards' }));
     if (src.hideEl) src.hideEl.style.visibility = 'hidden';
-    if (tf) btl.animate([{ transform: shiftTf(tf, g), transformOrigin: '50% 100%' }, { transform: 'none', transformOrigin: '50% 100%' }], { duration: D, easing: EASE_IO });
-    introAnim(D, 140, true);
-    setTimeout(() => dt.classList.add('shown'), WIDE.matches ? 380 : 520);
-    main.onfinish = done;
+    introAnim(D * 0.4);
+    setTimeout(() => dt.classList.add('shown'), D * 0.5);
+    setTimeout(done, D + 20);
     sheet.focus({ preventScroll: true });
   }
 
   function swapCard(it) {
     if (busy || !dtOpen) return;
     busy = true;
-    const out = sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: RM.matches ? 1 : 320, easing: 'ease', fill: 'forwards' });
+    if (showOpen) closeShow(true);
+    const out = sheet.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(-30px)' }], { duration: RM.matches ? 1 : 260, easing: 'ease', fill: 'forwards' });
     out.onfinish = () => {
-      dt.classList.remove('shown');
       fillDetail(it);
       sheet.scrollTop = 0;
       out.cancel();
@@ -1006,13 +1080,12 @@
       dtOpen.src = it.el && it.el.isConnected ? srcFromCard(it.el) : null;
       try { history.replaceState({ etib: it.id }, '', '#' + encodeURIComponent(it.id)); } catch (e) { /* ничего */ }
       bindDetail();
-      sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: RM.matches ? 1 : 500, easing: 'ease' });
+      sheet.animate([{ opacity: 0, transform: 'translateX(30px)' }, { opacity: 1, transform: 'none' }], { duration: RM.matches ? 1 : 420, easing: EASE });
       if (!RM.matches) {
-        introAnim(600, 0);
-        const b = sheet.querySelector('.dt-btl');
-        if (b) b.animate([{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { duration: 1100, delay: 200, easing: EASE, fill: 'backwards' });
+        introAnim(60);
+        const b = sheet.querySelector('.dt-btl img');
+        if (b) b.animate([{ opacity: 0, transform: 'translateY(50px) rotate(8deg)' }, { opacity: 1, transform: 'none' }], { duration: 760, delay: 80, easing: EASE, fill: 'backwards' });
       }
-      requestAnimationFrame(() => dt.classList.add('shown'));
       sheet.focus({ preventScroll: true });
       settle();
     };
@@ -1030,6 +1103,8 @@
     if (!dtOpen) return;
     const o = dtOpen;
     busy = true;
+    if (showOpen) closeShow(true);
+    const src = liveSrc(o);
     const finish = () => {
       dt.hidden = true;
       dt.classList.remove('shown', 'closing');
@@ -1041,95 +1116,88 @@
       if (src && src.hideEl) src.hideEl.style.visibility = '';
       dtOpen = null;
       busy = false;
-      if (sky.kick) sky.kick();
+      syncHeroRun();
       if (lastFocus && lastFocus.isConnected && lastFocus.focus) lastFocus.focus({ preventScroll: true });
     };
-    const src = liveSrc(o);
     if (RM.matches || !sheet.animate) { finish(); return; }
     dt.classList.add('closing');
-    const btl = sheet.querySelector('.dt-btl');
     const r = src && src.rectEl ? src.rectEl.getBoundingClientRect() : null;
-    const br = btl ? btl.getBoundingClientRect() : null;
-    const canMorph = mode !== 'swipe' && r && inView(r) && br && sheet.scrollTop < 4 && br.top < window.innerHeight;
-    backdrop.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: 'ease', fill: 'forwards' });
+    const stage = sheet.querySelector('.dt-stage');
+    const canMorph = mode !== 'swipe' && r && inView(r) && stage && sheet.scrollTop < 4;
     if (!canMorph) {
       const cur = sheet.style.transform || 'translateY(0px)';
-      const a = sheet.animate([{ transform: cur, opacity: 1 }, { transform: 'translateY(' + (mode === 'swipe' ? window.innerHeight : 60) + 'px)', opacity: mode === 'swipe' ? 1 : 0 }], { duration: mode === 'swipe' ? 420 : 450, easing: EASE_IO, fill: 'forwards' });
+      const a = sheet.animate([{ transform: cur, opacity: 1 }, { transform: 'translateY(' + (mode === 'swipe' ? window.innerHeight : 60) + 'px)', opacity: mode === 'swipe' ? 1 : 0 }], { duration: mode === 'swipe' ? 380 : 400, easing: EASE_IO, fill: 'forwards' });
       a.onfinish = finish;
       return;
     }
-    const g = morphGeom(r, sheet.querySelector('.dt-visual'));
-    const D = 760;
-    sheet.querySelectorAll('.dt-story,.dt-tri,.dt-no,.dt-title,.dt-ctrl,.dt-bar,.dt-shadow,.dt-hint').forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, easing: 'ease', fill: 'forwards' }));
-    const tf = flipFrom(src.btlEl, btl);
-    if (tf) btl.animate([{ transform: 'none', transformOrigin: '50% 100%' }, { transform: shiftTf(tf, g), transformOrigin: '50% 100%' }], { duration: D, easing: EASE_IO, fill: 'forwards' });
+    const D = 640;
+    const btl = sheet.querySelector('.dt-btl img');
+    sheet.querySelectorAll('.dt-story,.dt-g,.nst,.dt-top,.dt-bars').forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease', fill: 'forwards' }));
+    backdrop.animate([{ opacity: 1 }, { opacity: 0 }], { duration: D, easing: 'ease', fill: 'forwards' });
+    const stf = flip(r, stage.getBoundingClientRect(), false);
+    if (stf) stage.animate([{ transform: 'rotate(-3deg)' }, { transform: stf + ' rotate(0deg)', borderRadius: '22px' }], { duration: D, easing: EASE_IO, fill: 'forwards' });
+    if (btl && src.btlEl) {
+      const btf = flip(src.btlEl.getBoundingClientRect(), btl.getBoundingClientRect(), true);
+      if (btf) btl.animate([{ transform: 'none' }, { transform: btf }], { duration: D, easing: EASE_IO, fill: 'forwards' });
+    }
+    const vis = sheet.querySelector('.dt-visual');
+    vis.animate([{ backgroundColor: getComputedStyle(vis).backgroundColor }, { backgroundColor: STAGE }], { duration: D * 0.7, delay: D * 0.3, easing: 'ease', fill: 'forwards' });
     if (src.hideEl) src.hideEl.style.visibility = 'hidden';
-    const a = sheet.animate([{ clipPath: 'inset(0px 0px 0px 0px round 0px)', transform: 'none' }, { clipPath: g.clip, transform: g.t }], { duration: D, easing: EASE_IO, fill: 'forwards' });
+    const a = sheet.animate([{ clipPath: 'inset(0px 0px 0px 0px round 0px)' }, { clipPath: clipOf(r) }], { duration: D, easing: EASE_IO, fill: 'forwards' });
     a.onfinish = finish;
   }
 
-  let litIO = null;
   function bindDetail() {
     sheet.querySelector('.dt-close').addEventListener('click', requestClose);
-    const star = sheet.querySelector('.dt-star');
-    star.addEventListener('click', () => { if (dtOpen) toggleFav(dtOpen.it); });
+    sheet.querySelectorAll('.dt-fav').forEach((s) => s.addEventListener('click', () => { if (dtOpen) toggleFav(dtOpen.it); }));
+    sheet.querySelector('[data-show]').addEventListener('click', () => { if (dtOpen) openShow(dtOpen.it); });
+    sheet.querySelector('.dt-share').addEventListener('click', shareCard);
     sheet.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => { const it = BY_ID.get(b.dataset.nav); if (it) swapCard(it); }));
-    sheet.querySelectorAll('img').forEach((img) => img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true }));
     wireImgs(sheet);
     bindRails();
-    /* «Как звучит»: фразы загораются по мере чтения */
-    if (litIO) litIO.disconnect();
-    const spans = sheet.querySelectorAll('.q span');
-    if (RM.matches || !('IntersectionObserver' in window)) spans.forEach((s) => s.classList.add('lit'));
-    else {
-      litIO = new IntersectionObserver((en) => en.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('lit'); litIO.unobserve(e.target); } }), { root: sheet, rootMargin: '0px 0px -28% 0px', threshold: 1 });
-      spans.forEach((s) => litIO.observe(s));
-    }
-    /* параллакс студии на компьютере — от курсора */
-    const vis = sheet.querySelector('.dt-visual');
-    if (FINE.matches && !RM.matches && vis) {
-      const pis = vis.querySelectorAll('.dt-pi');
-      const bp = vis.querySelector('.dt-bp');
-      let raf = 0;
-      vis.addEventListener('pointermove', (e) => {
-        const r = vis.getBoundingClientRect();
-        const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-        if (raf) return;
-        raf = requestAnimationFrame(() => {
-          raf = 0;
-          pis.forEach((p) => { p.style.transform = 'translate3d(' + (-x * 14).toFixed(1) + 'px,' + (-y * 12).toFixed(1) + 'px,0)'; });
-          if (bp) bp.style.transform = 'translate3d(' + (x * 18).toFixed(1) + 'px,' + (y * 8).toFixed(1) + 'px,0) rotate(' + (x * 2).toFixed(2) + 'deg)';
-        });
-      });
-    }
+    syncBars();
   }
 
-  /* прокрутка карточки: мини-шапка, параллакс студии и фото ярусов */
+  function shareCard() {
+    if (!dtOpen) return;
+    const it = dtOpen.it;
+    const url = location.origin + location.pathname + '#' + encodeURIComponent(it.id);
+    if (navigator.share) { navigator.share({ title: it.nm + ' — ETIB PARFUM', url: url }).catch(() => {}); return; }
+    const ok = () => toast('Ссылка скопирована');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, () => toast(url));
+    else toast(url);
+  }
+
+  /* полоски вверху карточки: флакон, ноты, характер */
+  function syncBars() {
+    const bars = sheet.querySelectorAll('.dt-bars i b');
+    if (!bars.length) return;
+    const vh = sheet.clientHeight;
+    const vis = sheet.querySelector('.dt-visual');
+    const p1 = sheet.querySelector('[data-part="1"]');
+    const p2 = sheet.querySelector('[data-part="2"]');
+    const y = sheet.scrollTop;
+    const stops = [0, p1 ? p1.offsetTop - vh * 0.5 : vis.offsetHeight, p2 ? p2.offsetTop - vh * 0.5 : vis.offsetHeight * 2, sheet.scrollHeight - vh];
+    bars.forEach((b, i) => {
+      const a = stops[i], z = Math.max(stops[i + 1], a + 1);
+      const f = Math.max(0, Math.min(1, (y - a) / (z - a)));
+      b.style.transform = 'scaleX(' + (i === 0 ? Math.max(f, 0.15) : f).toFixed(3) + ')';
+    });
+  }
   let sRaf = 0;
   sheet.addEventListener('scroll', () => {
     if (sRaf) return;
     sRaf = requestAnimationFrame(() => {
       sRaf = 0;
-      const y = sheet.scrollTop;
       const vis = sheet.querySelector('.dt-visual');
       if (!vis) return;
-      sheet.classList.toggle('past', WIDE.matches ? y > 60 : y > vis.offsetHeight - 70);
-      if (RM.matches) return;
-      if (!WIDE.matches && y < vis.offsetHeight) {
-        vis.querySelectorAll('.dt-pi').forEach((p) => { p.style.transform = 'translate3d(0,' + (y * 0.32).toFixed(1) + 'px,0)'; });
-        const bp = vis.querySelector('.dt-bp');
-        if (bp) bp.style.transform = 'translate3d(0,' + (y * 0.12).toFixed(1) + 'px,0) scale(' + (1 - Math.min(y, 600) * 0.00025).toFixed(4) + ')';
-        const no = vis.querySelector('.dt-no');
-        if (no) no.style.transform = 'translate3d(' + (-y * 0.12).toFixed(1) + 'px,0,0)';
-      }
-      const vh = sheet.clientHeight;
-      sheet.querySelectorAll('[data-tpar]').forEach((f) => {
-        const r = f.getBoundingClientRect();
-        if (r.bottom < 0 || r.top > vh) return;
-        const p = (r.top + r.height / 2 - vh / 2) / vh;
-        const img = f.firstElementChild;
-        if (img) img.style.transform = 'translate3d(0,' + (p * -12).toFixed(2) + '%,0) scale(1.16)';
-      });
+      const y = sheet.scrollTop;
+      sheet.classList.toggle('past', WIDE.matches ? y > 80 : y > vis.offsetHeight - 80);
+      syncBars();
+      if (RM.matches || WIDE.matches || y > vis.offsetHeight) return;
+      const b = vis.querySelector('.dt-btl');
+      if (b) b.style.transform = 'translate3d(0,' + (y * 0.18).toFixed(1) + 'px,0)';
+      vis.querySelectorAll('.dt-g').forEach((g, i) => { g.style.transform = 'translate3d(' + ((i ? 1 : -1) * y * 0.15).toFixed(1) + 'px,0,0)'; });
     });
   }, { passive: true });
 
@@ -1157,21 +1225,70 @@
       const cur = sheet.style.transform;
       sheet.style.transform = '';
       backdrop.style.opacity = '';
-      if (sheet.animate && cur) sheet.animate([{ transform: cur }, { transform: 'none' }], { duration: 450, easing: EASE });
+      if (sheet.animate && cur) sheet.animate([{ transform: cur }, { transform: 'none' }], { duration: 400, easing: EASE });
     }
     tdy = 0;
   });
 
+  /* ——— экран для консультанта: крупный номер, название и флакон ——— */
+  const show = $('show');
+  let showOpen = null;   // { it, pushed, lock }
+  function openShow(it) {
+    if (showOpen) return;
+    show.className = 'show h-' + it.hue;
+    show.innerHTML =
+      '<button class="rbtn show-close" type="button" aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
+      '<p class="show-hint">Покажите этот экран консультанту</p>' +
+      '<p class="show-code" id="showCode"><span class="sr">Номер аромата </span><span class="gl">' + esc(it.no) + '</span></p>' +
+      '<p class="stk show-tag">' + (it.id !== it.no ? esc(it.no) + ' · ' : '') + esc(SEC[it.cat] || it.cat) + '</p>' +
+      '<div class="show-art"><div class="stage"></div>' + imgTag(it.bt, 'Флакон ' + it.nm, 'show-btl', true) + '</div>' +
+      '<p class="show-nm">' + esc(it.nm) + '</p>' +
+      (it.brand ? '<p class="show-sec">' + esc(BRAND_LABEL) + ' ' + esc(it.brand) + '</p>' : '');
+    show.hidden = false;
+    showOpen = { it, pushed: false, lock: null };
+    try { history.pushState({ etib: it.id, show: true }, '', location.hash || ('#' + encodeURIComponent(it.id))); showOpen.pushed = true; } catch (e) { /* без истории */ }
+    show.querySelector('.show-close').addEventListener('click', requestCloseShow);
+    const code = show.querySelector('.show-code');
+    fitShow();
+    if (!RM.matches && show.animate) {
+      show.animate([{ clipPath: 'circle(0% at 50% 100%)' }, { clipPath: 'circle(150% at 50% 100%)' }], { duration: 620, easing: EASE_IO });
+      code.animate([{ transform: 'scale(.4) rotate(-12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 640, delay: 180, easing: SPRING, fill: 'backwards' });
+    }
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then((l) => { if (showOpen) showOpen.lock = l; else l.release(); }).catch(() => {}); } catch (e) { /* экран может погаснуть */ }
+    show.focus({ preventScroll: true });
+  }
+  function fitShow(refit) {
+    const code = show.querySelector('.show-code');
+    if (!code) return;
+    code.style.fontSize = fitLine(code, (Math.min(show.clientWidth, 760) - 40) * 0.94, Math.min(WIDE.matches ? 300 : 220, Math.round(window.innerHeight * 0.26)), 60) + 'px';
+    if (!refit && document.fonts && document.fonts.load) document.fonts.load('900 100px Unbounded', code.textContent).then(() => { if (code.isConnected) fitShow(true); }, () => {});
+  }
+  function requestCloseShow() {
+    if (!showOpen) return;
+    if (showOpen.pushed) history.back(); else closeShow();
+  }
+  function closeShow(instant) {
+    if (!showOpen) return;
+    const o = showOpen;
+    showOpen = null;
+    try { if (o.lock) o.lock.release(); } catch (e) { /* ничего */ }
+    const end = () => { show.hidden = true; show.innerHTML = ''; const b = sheet.querySelector('[data-show]'); if (b && !instant) b.focus({ preventScroll: true }); };
+    if (instant || RM.matches || !show.animate) { end(); return; }
+    show.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(40px)' }], { duration: 300, easing: 'ease', fill: 'forwards' }).onfinish = end;
+  }
+
   backdrop.addEventListener('click', requestClose);
   document.addEventListener('keydown', (e) => {
+    if (showOpen && e.key === 'Escape') { e.preventDefault(); requestCloseShow(); return; }
     if (!dtOpen) return;
+    const box = showOpen ? show : sheet;
     if (e.key === 'Escape') { e.preventDefault(); requestClose(); }
     else if (e.key === 'Tab') {
-      const f = [...sheet.querySelectorAll('button,a[href],input')].filter((b) => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden');
-      if (!f.length) { e.preventDefault(); sheet.focus(); return; }
+      const f = [...box.querySelectorAll('button,a[href],input')].filter((b) => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden');
+      if (!f.length) { e.preventDefault(); box.focus(); return; }
       const first = f[0], last = f[f.length - 1];
       const a = document.activeElement;
-      if (!sheet.contains(a) || a === sheet) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      if (!box.contains(a) || a === box) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
       else if (e.shiftKey && a === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && a === last) { e.preventDefault(); first.focus(); }
     }
@@ -1185,7 +1302,9 @@
     for (const id of BY_ID.keys()) if (id.toUpperCase() === u) return id;
     return null;
   }
-  window.addEventListener('popstate', () => {
+  window.addEventListener('popstate', (e) => {
+    const stt = e.state || {};
+    if (showOpen && !stt.show) closeShow();
     const id = idFromHash();
     if (id) {
       const it = BY_ID.get(id);
@@ -1217,10 +1336,11 @@
     if (started) return Promise.resolve();
     started = true;
     ITEMS.forEach((it) => { it.el = tileEl(it); });
-    const first = buildCover();
+    const first = buildHero();
     const news = ITEMS.filter((it) => it.isNew);
-    if (news.length) { $('chNew').hidden = false; $('railNew').replaceChildren(...news.map(spreadEl)); }
+    if (news.length) { $('chNew').hidden = false; $('railNew').replaceChildren(...news.map((it) => storyEl(it, { big: true }))); }
     buildChapters();
+    buildMoods();
     buildNotes();
     renderGroups();
     bindControls();
@@ -1228,10 +1348,6 @@
     bindRails();
     apply();
     updateFavCount();
-    fitMast();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitMast);
-    let rt = 0;
-    window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(fitMast, 100); });
     return preload(first, 1800);
   }
 
@@ -1240,16 +1356,15 @@
     document.body.classList.remove('is-loading');
     document.body.classList.add('ready');
     L.classList.add('done');
-    setTimeout(() => { L.hidden = true; }, 1000);
-    sky();
+    setTimeout(() => { L.hidden = true; }, 700);
     bindScroll();
-    restartCover();
+    syncHeroRun();
     const id = idFromHash();
     if (id) {
       /* ссылка на аромат: «Назад» закрывает карточку и остаётся на сайте */
       try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ничего */ }
       const it = BY_ID.get(id);
-      setTimeout(() => openCard(it, null), RM.matches ? 0 : 350);
+      setTimeout(() => openCard(it, null), RM.matches ? 0 : 300);
     }
   }
 
@@ -1263,7 +1378,8 @@
     const t0 = Date.now();
     loadFeed()
       .then(start)
-      .then(() => new Promise((r) => setTimeout(r, Math.max(0, (RM.matches ? 0 : 700) - (Date.now() - t0)))))
+      .then(() => (document.fonts && document.fonts.ready ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]) : null))
+      .then(() => new Promise((r) => setTimeout(r, Math.max(0, (RM.matches ? 0 : 500) - (Date.now() - t0)))))
       .then(finishLoading)
       .catch((err) => {
         if (window.console) console.warn('[ETIB] каталог не загрузился:', err);
