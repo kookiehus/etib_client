@@ -86,6 +86,26 @@
   ];
   const brandAlias = (t) => { const m = BRAND_ALIAS.find((a) => a[0].test(t)); return m ? m[1] : t; };
 
+
+  /* поиск «по буквам»: русский запрос превращаем в шаблон латиницы со всеми вариантами написания
+     («дж» → dj/j, «ш» → sh/ch/s …) и ищем в названии аромата в любом месте, в том числе слитно: «джомалон» → Jo Malone */
+  const TR = { а: 'a|o|e|u', б: 'b', в: 'v|w', г: 'g|h', д: 'd', е: 'e|ye|ie|i|a', ё: 'yo|e|io', ж: 'j|zh|g(?=[eiy])', з: 'z|s', и: 'i|y|ee|e|ie', й: 'y|j|i', к: 'k|c|ck|q|ch', л: 'l', м: 'm', н: 'n', о: 'o|a|u|au|eau|ou', п: 'p', р: 'r', с: 's|c|ss|z', т: 't|th', у: 'u|oo|ou|w', ф: 'f|ph', х: 'h|kh|x|ch', ц: 'c|ts|tz|z', ч: 'ch|c|tch', ш: 'sh|ch|s', щ: 'sch|sh|shch', ъ: '', ы: 'y|i|e', ь: '', э: 'e|a|ae', ю: 'yu|u|iu|ju|ew', я: 'ya|ia|ja|a|ea' };
+  const TR2 = { 'дж': 'dj|j', 'кс': 'x|ks|cs', 'тч': 'tch|ch' };
+  const trCache = {};
+  function trRegex(t) {
+    if (t in trCache) return trCache[t];
+    let out = '';
+    for (let i = 0; i < t.length; i++) {
+      const two = t.slice(i, i + 2);
+      let alt;
+      if (TR2[two]) { alt = TR2[two]; i++; } else if (t[i] in TR) alt = TR[t[i]]; else if (/[a-z0-9]/.test(t[i])) alt = t[i]; else alt = '';
+      if (!alt) continue;
+      out += (out ? "[\\s'’.-]?" : '') + (/^[bdlmnprtzfv]$/.test(alt) ? alt + '{1,2}' : '(?:' + alt + ')');
+    }
+    return (trCache[t] = out ? new RegExp(out) : null);
+  }
+  const hasCyr = (t) => /[а-я]/.test(t);
+
   function parseQuery(q) {
     const inc = [], exc = [];
     String(q || '').toLowerCase().replace(/ё/g, 'е').split(/\s+/).forEach((raw) => {
@@ -100,7 +120,10 @@
   function tokenHit(it, t) {
     if (/^[a-zа-я]\d{1,3}$/.test(t) && (toLatCode(t) === it.codeN || toKbdCode(t) === it.codeN)) return true;
     if (/^\d{1,3}$/.test(t) && it.codeNum === t) return true;
-    return it.hay.indexOf(t) !== -1;
+    /* 1–2 буквы («дж», «ж») ищем только в названии и его русском чтении, а не в нотах */
+    if ((t.length <= 2 && hasCyr(t) ? it.nmR : it.hay).indexOf(t) !== -1) return true;
+    if (t.length >= 2 && hasCyr(t)) { const r = trRegex(t); if (r && r.test(it.nmL)) return true; }
+    return false;
   }
 
   /* ——— цвет аромата: сочное поле по фото нот (и цвету карточки в каталоге) ——— */
@@ -179,6 +202,8 @@
       item.codeNum = (no.match(/\d+/) || [''])[0];
       item.noteList = item.comp.split(',').map((n) => n.trim().toLowerCase().replace(/ё/g, 'е')).filter(Boolean);
       item.hay = ' ' + norm([item.nm, item.pr, item.comp, item.notes.join(' '), item.brand, pyr.map((p) => p[1]).join(' ')].join(' ')) + ' ';
+      item.nmR = ' ' + norm([item.nm, item.pr].join(' ')) + ' ';
+      item.nmL = ' ' + String(item.nm || '').toLowerCase().replace(/ё/g, 'е') + ' ';
       item.fresh = /свеж/i.test(item.type);
       item.sweet = /слад/i.test(item.type);
       return item;

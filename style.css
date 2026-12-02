@@ -206,8 +206,8 @@ main{padding-top:var(--top)}
 .block-deco{position:absolute;right:0;top:0;bottom:0;width:40%;pointer-events:none}
 .block-deco .stage{position:absolute;width:min(88px,22vw);aspect-ratio:2/3;border:4px solid var(--f);border-radius:22px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8%}
 .block-deco .stage img{height:84%;max-width:84%;object-fit:contain;filter:drop-shadow(0 10px 10px rgba(30,20,40,.3))}
-.block-deco .d0{right:38%;top:-30px;transform:rotate(-7deg)}
-.block-deco .d1{right:-4px;top:40px;transform:rotate(6deg)}
+.block-deco .d0{right:38%;top:16px;transform:rotate(-7deg)}
+.block-deco .d1{right:12px;top:84px;transform:rotate(6deg)}
 .ph-stk{position:absolute;right:42%;bottom:20px;width:64px;height:64px;border-radius:50%;overflow:hidden;border:4px solid #fff;transform:rotate(-8deg);box-shadow:0 8px 18px rgba(29,16,51,.2)}
 .ph-stk img{width:100%;height:100%;object-fit:cover}
 
@@ -440,8 +440,8 @@ main{padding-top:var(--top)}
   .block-t{max-width:56%}
   .block-lead{font-size:18px;max-width:46%}
   .block-deco .stage{width:170px}
-  .block-deco .d0{right:300px;top:-40px}
-  .block-deco .d1{right:110px;top:60px}
+  .block-deco .d0{right:300px;top:28px}
+  .block-deco .d1{right:110px;top:88px}
   .ph-stk{right:420px;bottom:40px;width:96px;height:96px}
   .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:40px 22px}
   .bar .wrap{display:grid;grid-template-columns:minmax(320px,440px) 1fr;gap:16px;align-items:center}
@@ -481,3 +481,10 @@ main{padding-top:var(--top)}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:0s!important;scroll-behavior:auto!important}
   .hero-frame .bars i.now b{transform:none}
 }
+
+/* защита фото: водяной знак поверх флаконов (попадает в любой скриншот), без «сохранить как» */
+:root{--wm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='96'%3E%3Ctext x='75' y='54' text-anchor='middle' transform='rotate(-26 75 48)' font-family='Arial,Helvetica,sans-serif' font-size='14' font-weight='800' letter-spacing='2.5' fill='%23ffffff' fill-opacity='.42' stroke='%23000000' stroke-opacity='.16' stroke-width='.6'%3EETIB PARFUM%3C/text%3E%3C/svg%3E")}
+.stage::after,.dt-btl::after,.show-art::after{content:"";position:absolute;inset:0;z-index:9;background:var(--wm) 0 0/150px 96px repeat;border-radius:inherit;pointer-events:none}
+.show-art .stage::after{content:none}
+img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+@media print{body{display:none!important}}
