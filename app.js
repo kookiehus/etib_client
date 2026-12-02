@@ -27,12 +27,11 @@
   const smooth = () => (RM.matches ? 'auto' : 'smooth');
 
   /* ——— бережные формулировки: из текстов каталога убираем то, что магазин не обещает ——— */
-  const FORBID = /(^|[^а-яё])(подар(?!ок)|дарим|бесплатн|акци[яию]|скидк|лучш|час(а|ов|ами)?(?![а-яё])|оригинал|стойк|гарант|наличи|держится|часами|на часы|выдающ|афродиз|лечеб|здоровь)|\d+\s*[–-]\s*\d+\s*(минут|час)|\d+\s*(минут|час)/i;
+  const FORBID = /(^|[^а-яё])(подар(?!ок)|дарим|бесплатн|акци[яию]|скидк|лучш|час(а|ов|ами)?(?![а-яё])|оригинал|стойк|гарант|наличи|держится|часами|на часы|выдающ|афродиз|лечеб|здоровь|идеал|незабыва|не исчезн|к обеду|интимн|обаяни|произвести впечатлени|в центре внимани)|\d+\s*[–-]\s*\d+\s*(минут|час)|\d+\s*(минут|час)/i;
   function cleanText(t) {
     let s = String(t || '');
     s = s.replace(/дарит/g, 'даёт').replace(/Дарит/g, 'Даёт');
     s = s.replace(/(^|[.!?]\s+)(через|спустя)\s+[\d\s–-]+(минут[а-яё]*|час[а-яё]*)\s*,?\s*([а-яё])/gi, (m, a, b, c, d) => a + d.toUpperCase());
-    s = s.replace(/,\s*стойк[а-яё]+(?=\s+и\s)/gi, '').replace(/стойк[а-яё]+\s+и\s+/gi, '').replace(/\s*стойк[а-яё]+\s+(?=[а-яё])/gi, ' ');
     return sentences(s).filter((x) => !FORBID.test(x)).join(' ').trim();
   }
   function cleanPhrase(t) { return FORBID.test(t) ? '' : String(t || ''); }
@@ -202,15 +201,6 @@
     }
     return [w.slice(0, best).join(' '), w.slice(best).join(' ')];
   }
-  /* размер строки — точно по ширине */
-  let mctx = null;
-  function fitSize(text, avail, max, min) {
-    if (!text) return max;
-    if (!mctx) mctx = document.createElement('canvas').getContext('2d');
-    mctx.font = '900 100px Unbounded, sans-serif';
-    const w = mctx.measureText(text).width - 6.5 * (text.length - 1);
-    return Math.max(min, Math.min(max, Math.floor(avail * 100 / Math.max(w, 1))));
-  }
 
   /* ——— плитки ——— */
   function imgTag(src, alt, cls, eager) {
@@ -262,7 +252,7 @@
   const has = (re) => (it) => it.noteList.some((n) => re.test(n));
   const WORLDS = [
     { id: 'vanilla', t: 'Ваниль', w: 'с ванилью', hue: 'amber', fn: has(/ванил/), ph: /ванил/, lead: 'Тёплая, сливочная, уютная: с ней сладкие ароматы звучат мягче.' },
-    { id: 'rose', t: 'Роза', w: 'с розой', hue: 'cherry', fn: (it) => it.noteList.some((n) => /роз/.test(n) && !/розов/.test(n)), ph: /^(роза|дамасская роза|майская роза|чёрная роза|черная роза)$/, lead: 'Самая многоликая цветочная нота: бывает прозрачной и свежей, а бывает бархатной и тёплой.' },
+    { id: 'rose', t: 'Роза', w: 'с розой', hue: 'cherry', fn: (it) => it.noteList.some((n) => /роз/.test(n) && !/розов/.test(n)), ph: /^(роза|дамасская роза|майская роза|чёрная роза|черная роза)$/, lead: 'Многоликая цветочная нота: бывает прозрачной и свежей, а бывает бархатной и тёплой.' },
     { id: 'citrus', t: 'Цитрусы', w: 'с цитрусами', hue: 'tangerine', fn: has(/бергамот|лимон|мандарин|апельсин(?!ов)|грейпфрут|лайм|юдзу|цитрус|цитрон|помело|клементин/), ph: /^(лимон|мандарин|апельсин|грейпфрут|красный апельсин|сицилийский апельсин|бергамот)$/, lead: 'Бергамот, лимон, мандарин, грейпфрут: яркое начало и много света.' },
     { id: 'wood', t: 'Древесные', w: 'с древесными нотами', hue: 'cobalt', fn: has(/кедр|сандал|ветивер|гваяк|древес|дерев|кашмеран|папирус|^уд$|\sуд$|^уд\s/), ph: /^(кедр|сандал|древесные ноты|ветивер|виргинский кедр)$/, lead: 'Кедр, сандал, ветивер: сухое тепло, глубина и спокойствие.' },
     { id: 'spice', t: 'Пряности', w: 'с пряностями', hue: 'lilac', fn: has(/кориц|перец|кардамон|гвоздик|мускатн|имбир|шафран|тмин|бадьян|пряны|специ/), ph: /^(корица|кардамон|имбирь|розовый перец|перец|чёрный перец)$/, lead: 'Корица, кардамон, перец, имбирь: тепло, которое чувствуешь с первого вдоха.' },
@@ -485,11 +475,11 @@
       '<div class="slide h-' + it.hue + '" data-i="' + i + '" aria-hidden="' + (i !== 0) + '">' +
         '<div class="slide-stage stage">' + imgTag(it.bt, 'Флакон ' + it.nm, 'slide-btl', i === 0) + '</div>' +
         '<span class="stk code slide-code" aria-hidden="true">' + esc(it.no) + '</span>' +
-        '<div class="slide-notes" aria-hidden="true">' + it.ph.map((p) => '<span>' + imgTag(p, '', '', i === 0) + '</span>').join('') +
-          (it.line ? '<em>' + esc(it.line) + '</em>' : '') + '</div>' +
         '<div class="slide-meta">' +
-          '<p class="slide-nm">' + esc(it.nm) + '<small>' + esc(SEC[it.cat] || it.cat) + '</small></p>' +
-          '<button class="btn btn-on" type="button" data-open="' + esc(it.id) + '"' + (i ? ' tabindex="-1"' : '') + '>Смотреть аромат</button>' +
+          '<div class="slide-notes" aria-hidden="true">' + it.ph.map((p) => '<span>' + imgTag(p, '', '', i === 0) + '</span>').join('') +
+            (it.line ? '<em>' + esc(it.line) + '</em>' : '') + '</div>' +
+          '<p class="slide-nm"><b>' + esc(it.nm) + '</b><small>' + esc(SEC[it.cat] || it.cat) + '</small></p>' +
+          '<button class="btn btn-on" type="button" data-open="' + esc(it.id) + '"' + (i ? ' tabindex="-1"' : '') + ' aria-label="Смотреть аромат ' + esc(it.nm) + '"><span>Смотреть<span class="xs-hide"> аромат</span></span></button>' +
         '</div>' +
       '</div>').join('');
     wireImgs($('heroSlides'));
@@ -509,6 +499,14 @@
     if ('IntersectionObserver' in window) new IntersectionObserver((en) => { heroVisible = en[0].isIntersecting; syncHeroRun(); }, { threshold: 0.35 }).observe(fr);
     document.addEventListener('visibilitychange', syncHeroRun);
     setHero(0, false, true);
+    /* высота подписи (ноты, название, кнопка) — по самой высокой из сторис, чтобы студия не наезжала на текст */
+    const measure = () => {
+      const h = Math.max(...[...document.querySelectorAll('#heroSlides .slide-meta')].map((m) => m.offsetHeight));
+      if (h > 0) fr.style.setProperty('--mh', h + 'px');
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
     return heroList.slice(0, 2).map((it) => it.bt);
   }
   const heroRunning = () => !RM.matches && heroVisible && !document.hidden && !dtOpen && heroList.length > 1;
@@ -624,7 +622,9 @@
     $('emptyT').textContent = favEmpty ? 'В избранном пока пусто' : 'Ничего не найдено';
     $('emptyS').textContent = favEmpty ? 'Нажмите на сердечко у аромата, и он появится здесь.' : 'Проверьте написание или уберите часть фильтров.';
     $('reset').hidden = !narrowed;
-    $('catTitle').textContent = st.q.trim() ? 'Поиск' : st.set ? st.set.label : st.sec ? SEC[st.sec] : (st.f.fav && !st.f.new ? 'Избранное' : 'Каталог');
+    const onlyF = Object.keys(st.f).filter((k) => st.f[k]);
+    const fTitle = onlyF.length === 1 ? { fav: 'Избранное', new: 'Новинки', sweet: 'Сладкие ароматы', fresh: 'Свежие ароматы' }[onlyF[0]] : '';
+    $('catTitle').textContent = st.q.trim() ? 'Поиск' : st.set ? st.set.label : st.sec ? SEC[st.sec] : (fTitle || 'Каталог');
     $('catTitle').classList.toggle('long', $('catTitle').textContent.length > 12);
     $('qClr').hidden = !st.q;
     $('qClr').parentNode.classList.toggle('has-q', !!st.q);
@@ -640,6 +640,8 @@
     st.q = ''; $('q').value = '';
     st.sec = ''; st.group = ''; st.set = null;
     Object.keys(st.f).forEach((k) => { st.f[k] = false; });
+    $('groupsBtn').setAttribute('aria-expanded', 'false');
+    $('groups').hidden = true;
     syncControls();
     renderGroups();
     apply();
@@ -858,6 +860,18 @@
     return out;
   }
 
+  /* «Когда» и «Куда»: понятные подписи вместо служебных значений каталога */
+  const OCC_MAP = { 'повседневный': 'на каждый день', 'выходной': 'выходные', 'расслабленное настроение': 'отдых', 'вечер': 'вечером' };
+  const TO_SEASON = /^(холодная погода)$/;
+  const TO_OCC = /^(отпуск)$/;
+  function fitTags(it) {
+    const s0 = String(it.season || '').split(/,\s*/).map((x) => x.trim()).filter(Boolean);
+    const o0 = String(it.occ || '').split(/,\s*/).map((x) => x.trim()).filter(Boolean);
+    const season = s0.filter((x) => !TO_OCC.test(x)).concat(o0.filter((x) => TO_SEASON.test(x)));
+    const occ = o0.filter((x) => !TO_SEASON.test(x)).concat(s0.filter((x) => TO_OCC.test(x))).map((x) => OCC_MAP[x] || x);
+    const uniq = (a) => a.filter((x, i) => a.indexOf(x) === i);
+    return { season: uniq(season), occ: uniq(occ) };
+  }
   function stickers(list, cls) {
     return list.filter(Boolean).map((x, i) => '<span class="stk ' + (cls || '') + '" style="--r:' + ((i % 2 ? 1.5 : -2) + (i % 3 === 2 ? 1 : 0)) + 'deg">' + esc(x) + '</span>').join('');
   }
@@ -883,8 +897,7 @@
     const qm = it.sound.match(/^«([^»]{3,60})»\s*[—–-]\s*([\s\S]+)$/);
     const sq = qm ? '«' + qm[1] + '»' : (snd[0] || '');
     const stx = qm ? cap(qm[2]) : snd.slice(1).join(' ');
-    const season = String(it.season || '').split(/,\s*/).filter(Boolean);
-    const occ = String(it.occ || '').split(/,\s*/).filter(Boolean);
+    const { season, occ } = fitTags(it);
     const notesStk = [0, 1, 2].map((i) => it.ph[i] ? '<figure class="nst n' + i + '"><span>' + imgTag(it.ph[i], '', '', true) + '</span>' + (it.notes[i] ? '<figcaption>' + esc(it.notes[i]) + '</figcaption>' : '') + '</figure>' : '').join('');
     return '' +
       '<div class="dt-top">' +
@@ -895,11 +908,11 @@
       '<div class="bars dt-bars" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i></div>' +
       '<div class="dt-grid">' +
         '<div class="dt-visual h-' + it.hue + '">' +
-          '<p class="dt-g g1" aria-hidden="true">' + esc(l1) + '</p>' +
+          '<p class="dt-g g1" aria-hidden="true"><span class="gl">' + esc(l1) + '</span></p>' +
           '<div class="dt-stage stage"></div>' +
           '<div class="dt-btl">' + (it.bt ? '<img alt="Флакон ' + esc(it.nm) + '" src="' + esc(it.bt) + '" decoding="async">' : '') + '</div>' +
           notesStk +
-          (l2 ? '<p class="dt-g g2" aria-hidden="true">' + esc(l2) + '</p>' : '') +
+          (l2 ? '<p class="dt-g g2" aria-hidden="true"><span class="gl">' + esc(l2) + '</span></p>' : '') +
         '</div>' +
         '<div class="dt-story">' +
           '<div class="dt-intro">' +
@@ -933,17 +946,32 @@
   }
 
   /* крупные строки имени — точно по ширине поля */
-  function fitGiant() {
+  function fitGiant(refit) {
     const vis = sheet.querySelector('.dt-visual');
     if (!vis) return;
-    const W = (vis.clientWidth - (WIDE.matches ? 72 : 28)) * 0.95;
     const max = WIDE.matches ? 150 : 96;
-    const min = WIDE.matches ? 44 : 34;
     const g = [...vis.querySelectorAll('.dt-g')];
-    const size = Math.min(...g.map((el) => fitSize(el.textContent, W, max, min)));
-    g.forEach((el) => { el.style.fontSize = size + 'px'; });
-    vis.style.setProperty('--gs', size + 'px');
+    /* каждая строка — своим размером, по реальной ширине набора */
+    const sizes = g.map((el) => fitLine(el, el.clientWidth, max, 18));
+    g.forEach((el, i) => { el.style.fontSize = sizes[i] + 'px'; });
+    vis.style.setProperty('--gs', (sizes[0] || 80) + 'px');
+    vis.style.setProperty('--gs2', (sizes[1] || sizes[0] || 80) + 'px');
+    /* латиница шрифта может догрузиться позже кириллицы — после загрузки меряем ещё раз */
+    if (!refit && document.fonts && document.fonts.load) {
+      document.fonts.load('900 100px Unbounded', g.map((el) => el.textContent).join(' ')).then(() => { if (vis.isConnected) fitGiant(true); }, () => {});
+    }
   }
+  function fitLine(el, avail, max, min) {
+    const span = el.querySelector('.gl') || el;
+    el.style.transition = 'none';
+    el.style.fontSize = '100px';
+    const w = span.offsetWidth;   /* без учёта анимаций transform */
+    if (!w || !avail) return max;
+    /* запас на выступ последней буквы при отрицательном трекинге */
+    return Math.max(min, Math.min(max, Math.floor(avail * 100 / w * 0.96)));
+  }
+  window.addEventListener('resize', () => { if (dtOpen) fitGiant(); if (showOpen) fitShow(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (dtOpen) fitGiant(); });
 
   function fillDetail(it) {
     const sim = similar(it);
@@ -1211,22 +1239,29 @@
     show.innerHTML =
       '<button class="rbtn show-close" type="button" aria-label="Закрыть"><svg aria-hidden="true"><use href="#i-close"/></svg></button>' +
       '<p class="show-hint">Покажите этот экран консультанту</p>' +
-      '<p class="show-code" id="showCode"><span class="sr">Номер аромата </span>' + esc(it.no) + '</p>' +
+      '<p class="show-code" id="showCode"><span class="sr">Номер аромата </span><span class="gl">' + esc(it.no) + '</span></p>' +
+      '<p class="stk show-tag">' + (it.id !== it.no ? esc(it.no) + ' · ' : '') + esc(SEC[it.cat] || it.cat) + '</p>' +
       '<div class="show-art"><div class="stage"></div>' + imgTag(it.bt, 'Флакон ' + it.nm, 'show-btl', true) + '</div>' +
       '<p class="show-nm">' + esc(it.nm) + '</p>' +
-      '<p class="show-sec">' + esc(SEC[it.cat] || it.cat) + (it.brand ? ' · ' + esc(BRAND_LABEL.toLowerCase()) + ' ' + esc(it.brand) : '') + '</p>';
+      (it.brand ? '<p class="show-sec">' + esc(BRAND_LABEL) + ' ' + esc(it.brand) + '</p>' : '');
     show.hidden = false;
     showOpen = { it, pushed: false, lock: null };
     try { history.pushState({ etib: it.id, show: true }, '', location.hash || ('#' + encodeURIComponent(it.id))); showOpen.pushed = true; } catch (e) { /* без истории */ }
     show.querySelector('.show-close').addEventListener('click', requestCloseShow);
     const code = show.querySelector('.show-code');
-    code.style.fontSize = fitSize(it.no, Math.min(window.innerWidth, 720) - 40, WIDE.matches ? 300 : 220, 96) + 'px';
+    fitShow();
     if (!RM.matches && show.animate) {
       show.animate([{ clipPath: 'circle(0% at 50% 100%)' }, { clipPath: 'circle(150% at 50% 100%)' }], { duration: 620, easing: EASE_IO });
       code.animate([{ transform: 'scale(.4) rotate(-12deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 640, delay: 180, easing: SPRING, fill: 'backwards' });
     }
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then((l) => { if (showOpen) showOpen.lock = l; else l.release(); }).catch(() => {}); } catch (e) { /* экран может погаснуть */ }
     show.focus({ preventScroll: true });
+  }
+  function fitShow(refit) {
+    const code = show.querySelector('.show-code');
+    if (!code) return;
+    code.style.fontSize = fitLine(code, (Math.min(show.clientWidth, 760) - 40) * 0.94, Math.min(WIDE.matches ? 300 : 220, Math.round(window.innerHeight * 0.26)), 60) + 'px';
+    if (!refit && document.fonts && document.fonts.load) document.fonts.load('900 100px Unbounded', code.textContent).then(() => { if (code.isConnected) fitShow(true); }, () => {});
   }
   function requestCloseShow() {
     if (!showOpen) return;
