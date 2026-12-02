@@ -42,7 +42,9 @@
       const p = new URLSearchParams(location.search).get('base');
       if (p) {
         const u = new URL(p, location.href);
-        if (u.protocol === 'https:' || u.protocol === 'http:') return u.origin + u.pathname.replace(/\/?$/, '/');
+        /* чужой источник данных из ссылки не принимаем (иначе по ссылке можно подгрузить чужой скрипт); локальный — только при открытии с localhost */
+        const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /^(localhost|127\.0\.0\.1)$/.test(u.hostname);
+        if (u.origin === new URL(DEFAULT_BASE).origin || local) return u.origin + u.pathname.replace(/\/?$/, '/');
       }
     } catch (e) { /* неверный адрес — берём основной */ }
     return DEFAULT_BASE;
