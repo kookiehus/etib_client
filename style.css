@@ -489,11 +489,12 @@ img,.stage,.btl,.dt-btl,.show-art,.slide-stage,.tile,.dt-visual{-webkit-touch-ca
 /* логотип ETIB */
 .logo{display:block;fill:currentColor;width:auto;aspect-ratio:960/1167}
 .word .logo{height:48px}
-.loader-word .logo{height:120px}
 .foot-word .logo{height:72px}
 @media (min-width:1080px){.word .logo{height:58px}}
-/* флаконы с отражением (как в печатном каталоге): крупнее, отражение уходит к низу студии */
-.dt-btl{padding-bottom:1%}
-.dt-btl img{height:100%;max-width:96%}
-.tile .btl{height:96%}
-.tile .btl img{max-width:92%}
+/* флаконы с коротким отражением: размер и место флакона прежние, отражение — на студии под ним
+   (картинка = флакон + отражение 6% его высоты; высота картинки ×1.06, сдвиг вниз на долю отражения) */
+.tile .btl img{height:106%;translate:0 5.66%}
+.slide-btl{height:91.2%;translate:0 5.66%}
+.block-deco .stage img{height:89%;translate:0 5.66%}
+.dt-btl img{height:91.2%;translate:0 5.66%}
+.show-btl{height:89%;translate:0 5.66%}
