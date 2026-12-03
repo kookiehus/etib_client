@@ -482,6 +482,13 @@ main{padding-top:var(--top)}
   .hero-frame .bars i.now b{transform:none}
 }
 
+/* фирменный знак ETIB: монограмма на стене студии и подпись-тиснение на флаконе (попадает в скриншоты, выглядит как часть съёмки) */
+:root{--etib-wall:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1'%3E%3Ccircle cx='24' cy='24' r='9'/%3E%3Ccircle cx='72' cy='72' r='9'/%3E%3C/g%3E%3Cg fill='%23fff' font-family='Georgia,serif' font-size='11' text-anchor='middle'%3E%3Ctext x='24' y='28'%3EE%3C/text%3E%3Ctext x='72' y='76'%3EE%3C/text%3E%3C/g%3E%3Cg fill='%23fff'%3E%3Cpath d='M72 20l3 4-3 4-3-4z'/%3E%3Cpath d='M24 68l3 4-3 4-3-4z'/%3E%3C/g%3E%3C/svg%3E");--etib-sig:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='40' viewBox='0 0 240 40'%3E%3Cg fill='%23fff'%3E%3Cpath d='M8 20h50' stroke='%23fff' stroke-width='1'/%3E%3Cpath d='M182 20h50' stroke='%23fff' stroke-width='1'/%3E%3Cpath d='M62 20l3-3 3 3-3 3z'/%3E%3Cpath d='M172 20l3-3 3 3-3 3z'/%3E%3Ctext x='120' y='25' text-anchor='middle' font-family='Arial,Helvetica,sans-serif' font-size='13' font-weight='700' letter-spacing='4'%3EETIB PARFUM%3C/text%3E%3C/g%3E%3C/svg%3E")}
+.stage{isolation:isolate}
+.stage::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--etib-wall) 0 0/88px 88px repeat;opacity:.075;pointer-events:none;border-radius:inherit}
+.stage::after,.dt-btl::after{content:"";position:absolute;left:8%;right:8%;bottom:16%;height:12%;z-index:4;background:var(--etib-sig) center/contain no-repeat;mix-blend-mode:overlay;opacity:.9;pointer-events:none}
+.dt-btl::after{bottom:20%}
+.block-deco .stage::after{display:none}
 /* защита фото: без «сохранить как», перетаскивания, долгого нажатия и печати */
 img,.stage,.btl,.dt-btl,.show-art,.slide-stage,.tile,.dt-visual{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 @media print{body{display:none!important}}
