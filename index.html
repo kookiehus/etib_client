@@ -175,10 +175,11 @@
 
 <noscript><p style="padding:24px;text-align:center;color:#1D1033;background:#F4F1FB">Для просмотра каталога включите JavaScript.</p></noscript>
 <script>
-/* защита фото: нет «сохранить как», перетаскивания и печати (скриншот сайт запретить не может — на фото водяной знак) */
+/* защита фото: нет «сохранить как», копирования, перетаскивания и печати */
 (function(){var hit=function(e){var t=e.target;return t&&t.closest&&t.closest('img,.stage,.btl,.dt-btl,.show-art,.slide-stage,.tile,.dt-visual')};
 document.addEventListener('contextmenu',function(e){if(hit(e))e.preventDefault()},true);
 document.addEventListener('dragstart',function(e){if(hit(e))e.preventDefault()},true);
+document.addEventListener('copy',function(e){var s=window.getSelection&&window.getSelection();if(s&&s.rangeCount&&s.getRangeAt(0).cloneContents().querySelector&&s.getRangeAt(0).cloneContents().querySelector('img'))e.preventDefault()},true);
 document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&/^[sp]$/i.test(e.key))e.preventDefault()},true);
 function lock(r){(r.querySelectorAll?r.querySelectorAll('img'):[]).forEach(function(i){i.draggable=false})}
 lock(document);new MutationObserver(function(m){m.forEach(function(x){x.addedNodes.forEach(function(n){if(n.nodeType===1){if(n.tagName==='IMG')n.draggable=false;lock(n)}})})}).observe(document.documentElement,{childList:true,subtree:true})})();
