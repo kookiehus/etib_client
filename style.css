@@ -496,3 +496,10 @@ img,.stage,.btl,.dt-btl,.show-art,.slide-stage,.tile,.dt-visual{-webkit-touch-ca
 .dt-btl img{height:100%;max-width:96%}
 .tile .btl{height:96%}
 .tile .btl img{max-width:92%}
+/* флаконы с отражением: в слайдере, подборках и на экране для консультанта — крупнее */
+.slide-stage{padding-bottom:1%}
+.slide-btl{height:100%;max-width:96%}
+.block-deco .stage{padding-bottom:2%}
+.block-deco .stage img{height:100%;max-width:94%}
+.show-art{padding-bottom:2%}
+.show-btl{height:100%!important;max-width:96%!important}
