@@ -489,7 +489,6 @@ img,.stage,.btl,.dt-btl,.show-art,.slide-stage,.tile,.dt-visual{-webkit-touch-ca
 /* логотип ETIB */
 .logo{display:block;fill:currentColor;width:auto;aspect-ratio:960/1167}
 .word .logo{height:48px}
-.loader-word .logo{height:120px}
 .foot-word .logo{height:72px}
 @media (min-width:1080px){.word .logo{height:58px}}
 /* флаконы с отражением (как в печатном каталоге): крупнее, отражение уходит к низу студии */
