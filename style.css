@@ -482,9 +482,6 @@ main{padding-top:var(--top)}
   .hero-frame .bars i.now b{transform:none}
 }
 
-/* защита фото: водяной знак поверх флаконов (попадает в любой скриншот), без «сохранить как» */
-:root{--wm:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='96'%3E%3Ctext x='75' y='54' text-anchor='middle' transform='rotate(-26 75 48)' font-family='Arial,Helvetica,sans-serif' font-size='14' font-weight='800' letter-spacing='2.5' fill='%23ffffff' fill-opacity='.42' stroke='%23000000' stroke-opacity='.16' stroke-width='.6'%3EETIB PARFUM%3C/text%3E%3C/svg%3E")}
-.stage::after,.dt-btl::after,.show-art::after{content:"";position:absolute;inset:0;z-index:9;background:var(--wm) 0 0/150px 96px repeat;border-radius:inherit;pointer-events:none}
-.show-art .stage::after{content:none}
-img{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+/* защита фото: без «сохранить как», перетаскивания, долгого нажатия и печати */
+img,.stage,.btl,.dt-btl,.show-art,.slide-stage,.tile,.dt-visual{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 @media print{body{display:none!important}}
