@@ -263,6 +263,7 @@ main{padding-top:var(--top)}
 .foot{margin-top:72px;padding:40px 0 calc(130px + var(--safe-b));border-top:2px solid var(--line)}
 .foot-in{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .foot-line{color:var(--ink-2)}
+.foot-copy{flex-basis:100%;margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--ink-2)}
 .foot-up{min-height:44px;display:inline-flex;align-items:center;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .dock{position:fixed;z-index:45;left:50%;bottom:calc(12px + var(--safe-b));transform:translateX(-50%);width:min(420px,calc(100% - 24px));height:68px;border-radius:999px;background:var(--ink);display:flex;align-items:center;justify-content:space-around;padding:0 6px;box-shadow:0 12px 32px rgba(29,16,51,.32);transition:transform .35s var(--ease)}
 .dock a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:64px;min-height:56px;border-radius:28px;color:#D9D2EA;text-decoration:none;font:600 12px/1 var(--text)}
@@ -485,3 +486,9 @@ main{padding-top:var(--top)}
 /* защита фото: без «сохранить как», перетаскивания, долгого нажатия и печати */
 img,.stage,.btl,.dt-btl,.show-art,.slide-stage,.tile,.dt-visual{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 @media print{body{display:none!important}}
+/* логотип ETIB */
+.logo{display:block;fill:currentColor;width:auto;aspect-ratio:960/1167}
+.word .logo{height:48px}
+.loader-word .logo{height:120px}
+.foot-word .logo{height:72px}
+@media (min-width:1080px){.word .logo{height:58px}}
