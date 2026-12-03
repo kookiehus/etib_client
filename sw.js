@@ -1,6 +1,6 @@
 /* ETIB PARFUM: кешируем только оболочку сайта (страница, стили, скрипт, иконки).
    Фото грузятся с сайта etibparfum-catalog напрямую; каталог (cards.js) — всегда из сети, а последняя копия хранится на случай, если сети нет. */
-const V = 'etib-dopamine-v11';
+const V = 'etib-dopamine-v12';
 const DATA = 'etib-cards';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
